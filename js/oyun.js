@@ -224,19 +224,29 @@
   // ---------- Başlangıç ----------
   // 2D / 3D görünüm düğmeleri; 3D desteklenmiyorsa (WebGL yok) yalnız 2D kalır.
   function gorunumKur(uc) {
-    var c2 = $('sahne'), b3 = $('gorunum3d'), b2 = $('gorunum2d'), bs = $('kameraSifirla');
+    var c2 = $('sahne'), b3 = $('gorunum3d'), b2 = $('gorunum2d'), bs = $('kameraSifirla'), bg = $('robotGozu'), bd = $('duvarYuksek');
     function sec(mod) {
       var u3 = mod === '3d' && !!uc;
       c2.hidden = u3;
       var c3 = $('sahne3d'); if (c3) c3.hidden = !u3;
       b3.setAttribute('aria-pressed', String(u3)); b2.setAttribute('aria-pressed', String(!u3));
-      bs.hidden = !u3;
+      bs.hidden = !u3; bg.hidden = !u3; bd.hidden = !u3;
       try { localStorage.setItem('gorunum', u3 ? '3d' : '2d'); } catch (e) { /* önemli değil */ }
     }
-    if (!uc) { b3.hidden = true; b2.hidden = true; bs.hidden = true; c2.hidden = false; return; }
+    if (!uc) { b3.hidden = true; b2.hidden = true; bs.hidden = true; bg.hidden = true; bd.hidden = true; c2.hidden = false; return; }
     b3.addEventListener('click', function () { sec('3d'); });
     b2.addEventListener('click', function () { sec('2d'); });
     bs.addEventListener('click', function () { uc.kamerayiSifirla(); });
+    // Robotun gözü: açıkken duvarlar zaten yüksek olur, "Duvarları yükselt" düğmesi devre dışı kalır.
+    bg.addEventListener('click', function () {
+      var ac = bg.getAttribute('aria-pressed') !== 'true';
+      uc.robotGozu(ac);
+      bg.setAttribute('aria-pressed', String(ac)); bd.disabled = ac;
+    });
+    bd.addEventListener('click', function () {
+      var ac = bd.getAttribute('aria-pressed') !== 'true';
+      uc.duvarYuksek(ac); bd.setAttribute('aria-pressed', String(ac));
+    });
     var kayit = '3d';
     try { kayit = localStorage.getItem('gorunum') || '3d'; } catch (e) { /* önemli değil */ }
     sec(kayit);

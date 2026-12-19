@@ -13,6 +13,69 @@
     koltuk: 0.8, dolap: 1.6, engel: 0.6 };                       // son üçü: plan editörü türleri
   var ZEMIN_YEDEK = [0xf1ead8, 0xe6eef3, 0xf0e4ea, 0xe8f0e0, 0xefe9f5];
   var DUVAR_Y = 0.9;   // alçak duvar: içerisi yukarıdan görünsün
+  var TAM_DUVAR_Y = 2.4;   // gerçek duvar yüksekliği (robotun gözü ve "duvarları yükselt" için)
+
+  // Zemin dokusu (kodla çizilir, dosya gerekmez). Renk, oda renginin çarpımıyla verilir.
+  var dokular = {};
+  function doku(tur) {
+    if (dokular[tur]) return dokular[tur];
+    var c = document.createElement('canvas'); c.width = c.height = 128;
+    var g = c.getContext('2d');
+    g.fillStyle = '#ffffff'; g.fillRect(0, 0, 128, 128);
+    if (tur === 'fayans') {                                      // 2x2 fayans, ince derz
+      g.strokeStyle = '#c9ced3'; g.lineWidth = 3;
+      g.strokeRect(1, 1, 126, 126); g.beginPath(); g.moveTo(64, 0); g.lineTo(64, 128); g.moveTo(0, 64); g.lineTo(128, 64); g.stroke();
+    } else {                                                     // parke: 4 tahta, hafif ton farkı
+      for (var i = 0; i < 4; i++) {
+        g.fillStyle = i % 2 ? '#f1ece4' : '#fbf8f3'; g.fillRect(0, i * 32, 128, 32);
+        g.strokeStyle = '#cdbfae'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, i * 32 + 1); g.lineTo(128, i * 32 + 1); g.stroke();
+        var kes = (i * 47 + 20) % 128;
+        g.beginPath(); g.moveTo(kes, i * 32); g.lineTo(kes, i * 32 + 32); g.stroke();
+      }
+    }
+    var t = new THREE.CanvasTexture(c);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    dokular[tur] = t;
+    return t;
+  }
+  function dokuTuru(id) { return id === 'mutfak' || id === 'banyo' ? 'fayans' : 'parke'; }
+
+  // Grup içine kutu koyar (mobilya parçaları için).
+  function parca(grup, w, h, d, renk, x, y, z) {
+    var m = kutu(w, h, d, renk, x, y, z); grup.add(m); return m;
+  }
+  function koyulastir(renk, k) { return new THREE.Color(renk).multiplyScalar(k); }
+
+  // Mobilyayı türüne göre biraz gerçekçi çizer (arka/yan taraf: yönü bilinmediği için uzun kenarın üst/sol ucu).
+  function mobilyaYap(m, yy) {
+    var g = new THREE.Group();
+    var tur = m.tur || m.id, w = m.w - 0.08, d = m.h - 0.08;
+    var yatayUzun = w >= d;
+    if (tur === 'kanepe' || tur === 'koltuk') {
+      parca(g, w, 0.45, d, m.renk, 0, 0.225, 0);                                  // oturak
+      parca(g, yatayUzun ? w : 0.2, yy, yatayUzun ? 0.2 : d, koyulastir(m.renk, 0.85),
+        yatayUzun ? 0 : -(w - 0.2) / 2, yy / 2, yatayUzun ? -(d - 0.2) / 2 : 0);   // arkalık
+      if (yatayUzun) { parca(g, 0.18, 0.62, d - 0.2, koyulastir(m.renk, 0.8), -(w - 0.18) / 2, 0.31, 0.1); parca(g, 0.18, 0.62, d - 0.2, koyulastir(m.renk, 0.8), (w - 0.18) / 2, 0.31, 0.1); }
+      else { parca(g, w - 0.2, 0.62, 0.18, koyulastir(m.renk, 0.8), 0.1, 0.31, -(d - 0.18) / 2); parca(g, w - 0.2, 0.62, 0.18, koyulastir(m.renk, 0.8), 0.1, 0.31, (d - 0.18) / 2); }
+    } else if (tur === 'yatak') {
+      parca(g, w, 0.22, d, 0x7a5a3a, 0, 0.11, 0);                                 // karyola
+      parca(g, w - 0.06, 0.22, d - 0.06, 0xf6f4ee, 0, 0.33, 0);                   // şilte
+      parca(g, w - 0.1, 0.08, d * 0.6, m.renk, 0, 0.48, d * 0.18);                // yorgan
+      parca(g, w, 0.9, 0.1, 0x7a5a3a, 0, 0.45, -(d - 0.1) / 2);                   // başlık (üst kenarda, yastıkla aynı yanda)
+    } else if (tur === 'masa') {
+      parca(g, w, 0.07, d, m.renk, 0, yy - 0.035, 0);                             // tabla
+      [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (k) {
+        parca(g, 0.07, yy - 0.07, 0.07, koyulastir(m.renk, 0.7), k[0] * (w / 2 - 0.06), (yy - 0.07) / 2, k[1] * (d / 2 - 0.06));
+      });
+    } else if (tur === 'dolap' || tur === 'komodin') {
+      parca(g, w, yy, d, m.renk, 0, yy / 2, 0);
+      parca(g, 0.03, yy - 0.2, d, koyulastir(m.renk, 0.7), 0, yy / 2, 0);          // kapak arası çizgisi
+    } else {
+      parca(g, w, yy, d, m.renk, 0, yy / 2, 0);
+    }
+    g.position.set(m.x + m.w / 2, 0, m.y + m.h / 2);
+    return g;
+  }
 
   function destekliMi() {
     if (!THREE) return false;
@@ -132,6 +195,9 @@
     var kamera = new THREE.PerspectiveCamera(45, GEN / YUK, 0.1, 200);
     kamera.position.set(GEN / 2, 15, YUK + 7);
 
+    var gozKamera = new THREE.PerspectiveCamera(75, GEN / YUK, 0.05, 100);   // robotun gözü
+    var aktifKamera = kamera;
+
     var kontrol = null;
     if (THREE.OrbitControls) {
       kontrol = new THREE.OrbitControls(kamera, canvas);
@@ -164,7 +230,7 @@
       var z;
       if (o.hucreler) {                                          // plan: L biçimli odalar hücre hücre
         z = new THREE.Group();
-        var zm = new THREE.MeshLambertMaterial({ color: renk });
+        var zm = new THREE.MeshLambertMaterial({ color: renk, map: doku(dokuTuru(id)) });
         o.hucreler.forEach(function (c) {
           var p = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), zm);
           p.rotation.x = -Math.PI / 2; p.position.set(c[0] + 0.5, 0, c[1] + 0.5); p.receiveShadow = true; z.add(p);
@@ -172,7 +238,9 @@
         z.material = zm;
         sahne.add(z); odaZemin[id] = z;
       } else {
-        z = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshLambertMaterial({ color: renk }));
+        var zg = new THREE.PlaneGeometry(w, h), uv = zg.attributes.uv;       // dokuyu hücre başına bir kez tekrarla
+        for (var ui = 0; ui < uv.count; ui++) uv.setXY(ui, uv.getX(ui) * w, uv.getY(ui) * h);
+        z = new THREE.Mesh(zg, new THREE.MeshLambertMaterial({ color: renk, map: doku(dokuTuru(id)) }));
         z.rotation.x = -Math.PI / 2; z.position.set(o.x0 + w / 2, 0, o.y0 + h / 2); z.receiveShadow = true;
         sahne.add(z); odaZemin[id] = z;
       }
@@ -188,29 +256,55 @@
 
     var kapiHucre = {};
     d0.kapilar.forEach(function (k) { kapiHucre[k.x + ',' + k.y] = true; });
+    var duvarMat = new THREE.MeshLambertMaterial({ color: 0x5a6070 });
+    var duvarlar = [], pencereler = [];
+    var pencereMat = new THREE.MeshLambertMaterial({ color: 0xa9d6f0, emissive: 0x335566 });
     for (var y = 0; y < YUK; y++) {
       for (var x = 0; x < GEN; x++) {
         if (odaVarMi(d0, x, y)) continue;
         if (kapiHucre[x + ',' + y]) {
                     sahne.add(kutu(1, 0.02, 1, 0xd8c7a3, x + 0.5, 0.01, y + 0.5));                          // eşik
         } else {
-          sahne.add(kutu(1, DUVAR_Y, 1, 0x5a6070, x + 0.5, DUVAR_Y / 2, y + 0.5));
+          var dm = new THREE.Mesh(new THREE.BoxGeometry(1, DUVAR_Y, 1), duvarMat);
+          dm.position.set(x + 0.5, DUVAR_Y / 2, y + 0.5); dm.castShadow = true; dm.receiveShadow = true;
+          sahne.add(dm); duvarlar.push(dm);
+          // Dış duvarda (harita kenarı) içerisi oda ise, üç hücrede bir pencere (yalnız yüksek duvarda görünür)
+          var ic = x === 0 ? [1, y] : x === GEN - 1 ? [GEN - 2, y] : y === 0 ? [x, 1] : y === YUK - 1 ? [x, YUK - 2] : null;
+          if (ic && (x + y) % 3 === 1 && odaVarMi(d0, ic[0], ic[1])) {
+            var pc = new THREE.Mesh(new THREE.BoxGeometry(1.03, 0.9, 1.03), pencereMat);
+            pc.position.set(x + 0.5, 1.45, y + 0.5); pc.visible = false;
+            sahne.add(pc); pencereler.push(pc);
+          }
         }
       }
     }
+    var tavan = new THREE.Mesh(new THREE.PlaneGeometry(GEN, YUK), new THREE.MeshBasicMaterial({ color: 0xe6e2d8 }));
+    tavan.rotation.x = Math.PI / 2; tavan.position.set(GEN / 2, TAM_DUVAR_Y, YUK / 2); tavan.visible = false;
+    sahne.add(tavan);
+    var yuksekDuvar = false;
+    // Duvarları alçak (içerisi görünsün) ya da gerçek yükseklikte (ev gibi) göster.
+    function duvarAyarla(yuksek) {
+      yuksekDuvar = yuksek;
+      var h = yuksek ? TAM_DUVAR_Y : DUVAR_Y;
+      duvarMat.color.set(yuksek ? 0xe9e3d6 : 0x5a6070);
+      duvarlar.forEach(function (m) { m.scale.y = h / DUVAR_Y; m.position.y = h / 2; });
+      pencereler.forEach(function (m) { m.visible = yuksek; });
+      tavan.visible = yuksek && gozde;                           // tavan yalnız robotun gözünde (üstten bakınca örter)
+    }
+    var gozde = false, yuksekDuvarIstek = false;
 
     // Mobilyalar
     var tvEkran = null;
     d0.mobilyalar.forEach(function (m) {
       var tur = m.tur || m.id, yy = YUKSEKLIK[tur] || 0.6;
-      sahne.add(kutu(m.w - 0.08, yy, m.h - 0.08, new THREE.Color(m.renk), m.x + m.w / 2, yy / 2, m.y + m.h / 2));
+      sahne.add(mobilyaYap(m, yy));
       if (tur === 'tv') {
         tvEkran = new THREE.Mesh(new THREE.PlaneGeometry(m.w - 0.3, m.h - 0.3), new THREE.MeshBasicMaterial({ color: 0x11131a }));
         tvEkran.rotation.x = -Math.PI / 2; tvEkran.position.set(m.x + m.w / 2, yy + 0.01, m.y + m.h / 2);
         sahne.add(tvEkran);
       }
       if (tur === 'yatak') {
-        sahne.add(kutu(m.w - 0.5, 0.1, 0.5, 0xffffff, m.x + m.w / 2, yy + 0.05, m.y + 0.45));    // yastık
+        sahne.add(kutu(m.w - 0.5, 0.1, 0.5, 0xffffff, m.x + m.w / 2, 0.55, m.y + 0.45));         // yastık
       }
       if (m.id === 'kuvet') {
         sahne.add(kutu(m.w - 0.4, 0.04, m.h - 0.4, 0x9fd3ea, m.x + m.w / 2, yy + 0.02, m.y + m.h / 2)); // su
@@ -253,7 +347,7 @@
       if (Math.abs(ev.clientX - basX) + Math.abs(ev.clientY - basY) > 6) return;
       var r = canvas.getBoundingClientRect();
       var ndc = new THREE.Vector2(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
-      isin.setFromCamera(ndc, kamera);
+      isin.setFromCamera(ndc, aktifKamera);
       var nokta = new THREE.Vector3();
       if (isin.ray.intersectPlane(zeminDuzlemi, nokta)) hucreTiklandi(Math.floor(nokta.x), Math.floor(nokta.z));
     });
@@ -268,6 +362,7 @@
         renderer.setSize(w, h, false);
         canvas.style.width = w + 'px'; canvas.style.height = h + 'px';
         kamera.aspect = w / h; kamera.updateProjectionMatrix();
+        gozKamera.aspect = w / h; gozKamera.updateProjectionMatrix();
       }
       return true;
     }
@@ -324,14 +419,35 @@
         if (mesh.userData.kapak) mesh.userData.kapak.visible = !e.kapakAcik;
       });
 
-      if (kontrol) kontrol.update();
-      renderer.render(sahne, kamera);
+      if (gozde) {
+        // Kamera robotun kafasında, baktığı yöne (r.yon) bakar; kafanın içine girmesin diye biraz önde.
+        var cx = Math.cos(r.yon), sz = Math.sin(r.yon);
+        gozKamera.position.set(r.x + cx * 0.28, 0.92, r.y + sz * 0.28);
+        gozKamera.lookAt(r.x + cx * 3, 0.9, r.y + sz * 3);
+      } else if (kontrol) kontrol.update();
+      renderer.render(sahne, aktifKamera);
     }
     kare();
-    return { kamerayiSifirla: function () {
-      kamera.position.set(GEN / 2, 15, YUK + 7);
-      if (kontrol) { kontrol.target.set(GEN / 2, 0, YUK / 2); kontrol.update(); }
-    } };
+    return {
+      kamerayiSifirla: function () {
+        kamera.position.set(GEN / 2, 15, YUK + 7);
+        if (kontrol) { kontrol.target.set(GEN / 2, 0, YUK / 2); kontrol.update(); }
+      },
+      // Robotun gözünden bak: duvarlar gerçek yüksekliğe çıkar, tavan görünür, fare ile döndürme kapanır.
+      robotGozu: function (ac) {
+        gozde = !!ac;
+        aktifKamera = gozde ? gozKamera : kamera;
+        if (kontrol) kontrol.enabled = !gozde;
+        duvarAyarla(gozde ? true : yuksekDuvarIstek);
+        return gozde;
+      },
+      // Robotun gözü kapalıyken de duvarları gerçek yüksekliğe çıkarmak için.
+      duvarYuksek: function (ac) {
+        yuksekDuvarIstek = !!ac;
+        duvarAyarla(gozde ? true : yuksekDuvarIstek);
+        return yuksekDuvarIstek;
+      }
+    };
   }
 
   kok.Cizim3D = { baslat: baslat, destekliMi: destekliMi };
