@@ -7,8 +7,7 @@
  */
 (function (kok) {
   'use strict';
-  var S = kok.Sabitler || require('./sabitler.js');
-
+  
   var GENISLIK = 17, YUKSEKLIK = 13;
 
   // Odalar: x0..x1, y0..y1 (dahil). anahtar: ışık anahtarının yanında durulan hücre.
@@ -51,23 +50,20 @@
     { id: 'havluluk', ad: 'Havluluk',  x: 16, y: 8,  w: 1, h: 1, renk: '#a8b5bd' }
   ];
 
-  function rastgeleAralik(rastgele, a, b) { return a + (b - a) * rastgele(); }
-
-  // Şişenin kapak torkunu rastgele seçer (2 ondalık)
-  function yeniKapakTorku(rastgele) {
-    var t = rastgeleAralik(rastgele, S.KAPAK_TORKU_MIN_NM, S.KAPAK_TORKU_MAX_NM);
-    return Math.round(t * 100) / 100;
-  }
-
   /*
    * Yeni bir dünya kurar. rastgele: 0..1 arası sayı veren fonksiyon (testte sabitlenebilir).
    */
-  function kur(rastgele) {
+  function kur(rastgele, plan) {
     rastgele = rastgele || Math.random;
+    // Gerçek ev planı verildiyse onu ızgaraya çevir (js/plan.js yüklenmiş olmalı)
+    if (plan) {
+      if (!API.planKur) throw new Error('Plan desteği için js/plan.js yüklenmeli.');
+      return API.planKur(plan, rastgele);
+    }
     var d = {
       genislik: GENISLIK, yukseklik: YUKSEKLIK,
       odalar: {}, kapilar: [], mobilyalar: MOBILYALAR.map(function (m) { return Object.assign({}, m); }),
-      esyalar: {}, aygitlar: {}, robot: {}, kullanici: {}
+      aygitlar: {}, robot: {}, kullanici: {}
     };
 
     // Odalar (ışıklar açık başlar)
@@ -79,10 +75,9 @@
       };
     });
 
-    // Kapılar: her biri rastgele açık ya da kapalı
+    // Kapılar hep AÇIK geçittir (robotun kolu yok, kapı açıp kapatamaz); durumları değişmez.
     d.kapilar = KAPI_TANIMLARI.map(function (k) {
-      var acik = rastgele() < 0.5;
-      return Object.assign({}, k, { odalar: k.odalar.slice(), acik: acik, aci: acik ? 1 : 0 });
+      return Object.assign({}, k, { odalar: k.odalar.slice(), acik: true, aci: 1 });
     });
 
     // Engel haritası: duvar + mobilya
@@ -97,30 +92,11 @@
         for (var xx = m.x; xx < m.x + m.w; xx++) d.engel[yy][xx] = true;
     });
 
-    // Eşyalar
-    d.esyalar = {
-      su:       { id: 'su',       ad: 'Su şişesi',           kisa: 'Su', tur: 'sise', x: 11, y: 0,  kapakTorku: yeniKapakTorku(rastgele), kapakAcik: false, renk: '#4aa3df' },
-      kumanda:  { id: 'kumanda',  ad: 'Kumanda',             kisa: 'Ku', tur: 'esya', x: 3,  y: 4,  renk: '#444' },
-      ilac:     { id: 'ilac',     ad: 'İlaç kutusu',         kisa: 'İl', tur: 'esya', x: 3,  y: 9,  renk: '#d9534f' },
-      havlu:    { id: 'havlu',    ad: 'Havlu',               kisa: 'Ha', tur: 'esya', x: 16, y: 8,  renk: '#e8a33d' },
-      sandalye: { id: 'sandalye', ad: 'Tekerlekli sandalye', kisa: 'Sa', tur: 'buyuk', x: 5, y: 10, renk: '#6c757d' }
-    };
-    Object.keys(d.esyalar).forEach(function (id) { d.esyalar[id].tasinan = false; });
-
-    // Cihazlar
-    d.aygitlar = {
-      tv: { id: 'tv', ad: 'Televizyon', acik: false },
-      buzdolabi: {
-        id: 'buzdolabi', ad: 'Buzdolabı', x: 13, y: 0, w: 2,
-        onHucre: { x: 13, y: 1 },      // robotun durup tutacı tuttuğu hücre
-        mentese: { x: 15, y: 1 },      // kapının menteşe noktası (hücre koordinatı)
-        kapiUzunlugu: 2, tutacMesafesi: 1.5,
-        aci: 0, acik: false            // aci: derece
-      }
-    };
+    // Cihazlar: sadece televizyon (buzdolabı artık sadece sabit mobilya)
+    d.aygitlar = { tv: { id: 'tv', ad: 'Televizyon', acik: false } };
 
     // Robot ve kullanıcı salonda başlar
-    d.robot = { x: 6.5, y: 5.5, yon: 0, tuttugu: null };
+    d.robot = { x: 6.5, y: 5.5, yon: 0 };
     d.kullanici = { x: 5.5, y: 4.5 };
     return d;
   }
@@ -148,8 +124,9 @@
 
   // Bir hücrenin odası. Kapı hücresindeyse komşu bir odayı verir.
   function odaBul(d, x, y) {
-    var o = odaBulKoordinat(x, y);
-    if (o) return o;
+    var o;
+    if (d.odaHaritasi) { o = d.odaHaritasi[y] && d.odaHaritasi[y][x]; if (o) return o; }  // plan: oda haritası
+    else { o = odaBulKoordinat(x, y); if (o) return o; }
     var k = kapiBul(d, x, y);
     if (k) return k.odalar[0];
     return null;
@@ -163,23 +140,18 @@
     for (var y = o.y0; y <= o.y1; y++)
       for (var x = o.x0; x <= o.x1; x++) {
         if (d.engel[y][x]) continue;
+        if (d.odaHaritasi && d.odaHaritasi[y][x] !== o.id) continue;   // plan: başka odanın hücresi sayılmaz
         var m = Math.abs(x - cx) + Math.abs(y - cy);
         if (m < enMesafe) { enMesafe = m; en = { x: x, y: y }; }
       }
     return en;
   }
 
-  // Bir eşyanın şu anki hücresi (robot taşıyorsa robotun hücresi)
-  function esyaHucresi(d, id) {
-    var e = d.esyalar[id];
-    if (e.tasinan) return hucre(d.robot);
-    return { x: e.x, y: e.y };
-  }
-
-  // Aygıtın (TV, buzdolabı) kapladığı hücreler
+  // Aygıtın (TV) kapladığı hücreler
   function aygitHucreleri(d, id) {
     var m = d.mobilyalar.filter(function (m) { return m.id === id; })[0];
     var liste = [];
+    if (!m) return liste;                       // planda bu eşya olmayabilir
     for (var y = m.y; y < m.y + m.h; y++)
       for (var x = m.x; x < m.x + m.w; x++) liste.push({ x: x, y: y });
     return liste;
@@ -191,10 +163,10 @@
   var API = {
     GENISLIK: GENISLIK, YUKSEKLIK: YUKSEKLIK,
     ODALAR: ODALAR, ODA_ADLARI: ODA_ADLARI, MOBILYALAR: MOBILYALAR,
-    kur: kur, yeniKapakTorku: yeniKapakTorku,
+    kur: kur,
     hucre: hucre, merkez: merkez, icerde: icerde, yurunebilir: yurunebilir,
     kapiBul: kapiBul, odaBul: odaBul, odaMerkezi: odaMerkezi,
-    esyaHucresi: esyaHucresi, aygitHucreleri: aygitHucreleri, goruntu: goruntu
+    aygitHucreleri: aygitHucreleri, goruntu: goruntu
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else kok.Dunya = API;

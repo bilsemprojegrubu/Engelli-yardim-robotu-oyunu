@@ -1,0 +1,28 @@
+/* Plan editörü — sade, mevcut style.css'in üstüne */
+.plan-duzen {
+  display: grid; gap: 16px; padding: 10px 16px 16px; max-width: 1320px; margin: 0 auto;
+  grid-template-columns: minmax(0, 1.6fr) minmax(300px, 1fr); align-items: start;
+}
+@media (max-width: 900px) { .plan-duzen { grid-template-columns: 1fr; } }
+.plan-sag { display: grid; gap: 12px; }
+.araclar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+.araclar button { min-height: 40px; padding: 6px 12px; }
+.araclar button.arac { background: #e6e9ed; color: var(--yazi); }
+.araclar button.arac.secili { background: var(--vurgu); color: var(--vurgu-yazi); }
+.tuval-kap { overflow: auto; border: 1px solid var(--cizgi); border-radius: 8px; background: #fff; max-height: 74vh; }
+#tuval { display: block; touch-action: none; cursor: crosshair; }
+.satir2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ayar input[type=text], .ayar input[type=number], .ayar select, .kart select {
+  width: 100%; min-height: 40px; padding: 6px 8px; border: 1px solid var(--cizgi); border-radius: 6px; font: inherit; background: #fff;
+}
+.hizli { display: flex; flex-wrap: wrap; gap: 6px; }
+.liste { margin: 6px 0 0; padding-left: 18px; font-size: .9rem; }
+.liste button { min-height: 28px; padding: 0 8px; margin-left: 6px; font-size: .8rem; }
+#kontrol ul { margin: 6px 0 0; padding-left: 18px; font-size: .9rem; }
+#kontrol .tamam { color: var(--basari); font-weight: 700; }
+#kontrol .sorun { color: var(--hata); font-weight: 700; }
+#kontrol .uyari { color: #8a5a00; }
+.dosya-btn { display: inline-block; text-align: center; cursor: pointer; padding: 10px 14px; border-radius: 8px; font-weight: 600; min-height: 44px; margin: 6px 0; }
+.dosya-btn:focus-within { outline: 3px solid #f59e0b; outline-offset: 2px; }
+.dugme-link { display: inline-block; padding: 10px 14px; border-radius: 8px; background: var(--vurgu); color: var(--vurgu-yazi); font-weight: 600; text-decoration: none; min-height: 44px; }
+.gizli-form[hidden] { display: none; }

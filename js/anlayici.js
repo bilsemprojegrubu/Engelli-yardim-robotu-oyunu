@@ -1,8 +1,8 @@
 /*
  * anlayici.js — KATMAN 1: Türkçe komutu anlama.
  *
- * Girdi : "havluyu getir ve banyonun ışığını kapat"
- * Çıktı : { gorevler: [ {tur:'getir', esya:'havlu', ozet:'havluyu getir'},
+ * Girdi : "mutfağa git ve banyonun ışığını kapat"
+ * Çıktı : { gorevler: [ {tur:'git', oda:'mutfak', ozet:'mutfağa git'},
  *                       {tur:'isik', oda:'banyo', acik:false, ozet:'...'} ],
  *           dur: false, mesaj: '' }
  *
@@ -33,20 +33,12 @@
   }
 
   // ---------- Sözlükler (katlanmış yazımla) ----------
-  var ESYALAR = [
-    { id: 'su',       re: /^(su|suyu|suyun|suya|sular|sise\w*)$/ },
-    { id: 'kumanda',  re: /^kumanda\w*$/ },
-    { id: 'ilac',     re: /^ilac\w*$/ },
-    { id: 'havlu',    re: /^havlu\w*$/ },
-    { id: 'sandalye', re: /^(sandalye\w*|tekerlekli)$/ }
-  ];
-  var ESYA_AD = {
-    su:       { belirtme: 'su şişesini', iyelik: 'su şişesinin' },
-    kumanda:  { belirtme: 'kumandayı',   iyelik: 'kumandanın' },
-    ilac:     { belirtme: 'ilaç kutusunu', iyelik: 'ilaç kutusunun' },
-    havlu:    { belirtme: 'havluyu',     iyelik: 'havlunun' },
-    sandalye: { belirtme: 'tekerlekli sandalyeyi', iyelik: 'tekerlekli sandalyenin' }
-  };
+  // Prototip robotun kolu yok: eşya getirme / kapak-kapı-buzdolabı açma YOK.
+  // Bu sözcükler sadece "bunu yapamıyorum" diye açıklayabilmek için tanınır.
+  var KOLLU_ESYALAR = /^(su|suyu|suyun|suya|sular|sise\w*|kumanda\w*|ilac\w*|havlu\w*|sandalye\w*|tekerlekli|kapa[gk]\w*)$/;
+  var KOL_YOK_MESAJI = 'Prototip robotun kolu yok; eşya getirme, kapak, kapı ya da buzdolabı açma şimdilik yok. ' +
+    'Yapabildiklerim: bir yere gitmek, ışığı açıp kapatmak, televizyonu açıp kapatmak, yanına gelmek, ' +
+    'seni bir yere götürmek.';
   var ODA_KALIPLARI = [
     { id: 'salon',  re: /^(salon\w*|oturma)$/ },
     { id: 'mutfak', re: /^mutfa\w*$/ },
@@ -98,7 +90,6 @@
     return k + (sesli ? 'n' : '') + e + 'n';
   }
   function yerYanindaMetni(y) {
-    if (y.tip === 'esya') return ESYA_AD[y.id].iyelik + ' yanına';
     var m = YERLER.filter(function (z) { return z.id === y.id; })[0];
     return tamlayan(m.ad) + ' yanına';
   }
@@ -107,10 +98,6 @@
     var mob = YERLER.map(function (y) { return y.ad; });
     return oda.concat(mob).join(', ');
   }
-  function bilinenEsyalar() {
-    return 'su şişesi, kumanda, ilaç kutusu, havlu, tekerlekli sandalye';
-  }
-
 
   // Fiiller: sıra önemli değil, her kelime en fazla bir fiile denk gelir.
   var FIILLER = [
@@ -148,7 +135,7 @@
   var YARDIMCI = /^(mi|mu|misin|musun|misiniz|musunuz|lutfen|rica|ederim|sene|sana|bana|bir|robot|zahmet)$/;
 
   function anlamli(w) {
-    return fiilTuru(w) || ESYALAR.some(function (e) { return e.re.test(w); }) ||
+    return fiilTuru(w) || KOLLU_ESYALAR.test(w) ||
       ODA_KALIPLARI.some(function (o) { return o.re.test(w); }) ||
       /^(tv|tivi|televizyon\w*|isik\w*|isig\w*|lamba\w*|kapi\w*|kapa[gk]\w*|buzdolab\w*|beni)$/.test(w);
   }
@@ -176,14 +163,7 @@
           continue;
         }
       }
-      if (/(ip|up)$/.test(w) && fiilTuru(w)) {
-        // "şişeyi açıp getir" tek iştir (şişe + getir). Onu bölme.
-        var kalan = kelimeler.slice(i + 1);
-        var sisePar = su.concat(kalan).some(function (x) { return ESYALAR[0].re.test(x) || /^kapa[gk]/.test(x); });
-        var sonradanGetir = kalan.some(function (x) { return fiilTuru(x) === 'getir'; });
-        if (fiilTuru(w) === 'ac' && sisePar && sonradanGetir) continue;
-        bitir();
-      }
+      if (/(ip|up)$/.test(w) && fiilTuru(w)) bitir();
     }
     bitir();
     return parcalar;
@@ -191,18 +171,16 @@
 
   // ---------- Bir parçayı incele ----------
   function incele(kelimeler) {
-    var b = { fiiller: [], esyalar: [], odalar: [], tv: false, isik: false, kapi: false,
-              kapak: false, buzdolabi: false, beni: false, hepsi: false, olumsuz: false, cogulIsik: false,
-              yerler: [], esyaHaller: {},
+    var b = { fiiller: [], kollu: false, odalar: [], tv: false, isik: false, kapi: false,
+              buzdolabi: false, beni: false, hepsi: false, olumsuz: false, cogulIsik: false,
+              yerler: [],
               metin: kelimeler.join(' ') };
     kelimeler.forEach(function (w, i) {
       if (OLUMSUZ.test(w)) { b.olumsuz = true; return; }
       var f = fiilTuru(w);
       if (f && b.fiiller.indexOf(f) < 0) b.fiiller.push(f);
 
-      ESYALAR.forEach(function (e) {
-        if (e.re.test(w) && b.esyalar.indexOf(e.id) < 0) { b.esyalar.push(e.id); b.esyaHaller[e.id] = hal(w); }
-      });
+      if (KOLLU_ESYALAR.test(w)) b.kollu = true;
       // "yatak odası" gibi oda adından sonra "oda" geliyorsa mobilya sayma
       var yer = yerBulKelime(w);
       if (yer && !b.yerler.some(function (x) { return x.id === yer.id; }))
@@ -217,7 +195,6 @@
       if (/^(isik\w*|isig\w*|lamba\w*)$/.test(w)) b.isik = true;
       if (/^(isiklar\w*|lambalar\w*)$/.test(w)) b.cogulIsik = true;
       if (/^kapi\w*$/.test(w)) b.kapi = true;
-      if (/^kapa[gk]\w*$/.test(w)) b.kapak = true;
       if (/^(buzdolab|dolab)\w*$/.test(w)) b.buzdolabi = true;
       if (/^(beni|bizi)$/.test(w)) b.beni = true;
       if (/^(tum|butun|hepsi\w*|herkes\w*)$/.test(w)) b.hepsi = true;
@@ -230,18 +207,11 @@
 
   function ozetle(g) {
     switch (g.tur) {
-      case 'getir':
-        return ESYA_AD[g.esya].belirtme + (g.kapakAc ? ' açıp' : '') +
-          (g.hedefOda ? ' ' + ODA_ADLARI[g.hedefOda].yonelme : '') + ' getir';
-      case 'kapakAc': return 'su şişesinin kapağını aç';
       case 'isik':
         if (g.oda === 'hepsi') return 'tüm ışıkları ' + (g.acik ? 'aç' : 'kapat');
         if (g.oda === 'kullanici') return 'bulunduğun odanın ışığını ' + (g.acik ? 'aç' : 'kapat');
         return odaIyelik(g.oda) + ' ışığını ' + (g.acik ? 'aç' : 'kapat');
       case 'tv': return 'televizyonu ' + (g.acik ? 'aç' : 'kapat');
-      case 'kapiAc': return (g.oda ? odaIyelik(g.oda) + ' kapısını' : 'kapıyı') + ' aç';
-      case 'kapiKapat': return (g.oda ? odaIyelik(g.oda) + ' kapısını' : 'kapıyı') + ' kapat';
-      case 'buzdolabiAc': return 'buzdolabını aç';
       case 'git': return g.yer ? yerYanindaMetni(g.yer) + ' git' : ODA_ADLARI[g.oda].yonelme + ' git';
       case 'yanimaGel': return 'yanına gel';
       case 'gotur': return g.hedefYer ? 'seni ' + yerYanindaMetni(g.hedefYer) + ' götür'
@@ -250,13 +220,10 @@
     return g.tur;
   }
 
-  // Cümledeki "-e/-a" hâlli (gidilecek) mobilyayı ya da eşyayı seçer
+  // Cümledeki "-e/-a" hâlli (gidilecek) mobilyayı seçer
   function hedefYerSec(b) {
     var y = b.yerler.filter(function (h) { return h.hal === 'yonelme'; })[0];
-    if (y) return { tip: y.tip, id: y.id };
-    var e = b.esyalar.filter(function (id) { return b.esyaHaller[id] === 'yonelme'; })[0];
-    if (e) return { tip: 'esya', id: e };
-    return null;
+    return y ? { tip: y.tip, id: y.id } : null;
   }
 
   // ---------- Bir parçayı görev(ler)e çevir ----------
@@ -270,7 +237,7 @@
 
     // "beni salona götür", "beni küvete götür", "beni kumandaya götür"
     if (b.beni && (f('gotur') || f('git'))) {
-      var yer = hedefYerSec(b);                      // mobilya/eşya varsa en özel hedef odur
+      var yer = hedefYerSec(b);                      // mobilya varsa en özel hedef odur
       if (yer) return { gorevler: [{ tur: 'gotur', hedefYer: yer }] };
       var hedef = b.odalar.filter(function (o) { return o.hal === 'yonelme'; })[0] || b.odalar[0];
       if (!hedef) return { hata: 'Seni nereye götüreyim? Gidebileceğim yerler: ' + bilinenYerler() + '.' };
@@ -281,12 +248,6 @@
     if (f('gel')) {
       var gelOda = b.odalar.filter(function (o) { return o.hal === 'yonelme'; })[0];
       return { gorevler: [gelOda ? { tur: 'git', oda: gelOda.id } : { tur: 'yanimaGel' }] };
-    }
-
-    // Buzdolabı
-    if (b.buzdolabi && !(f('getir') && b.esyalar.length)) {
-      if (f('ac') || f('yak')) return { gorevler: [{ tur: 'buzdolabiAc' }] };
-      if (f('kapat')) return { hata: 'Buzdolabının kapısını kapatmayı henüz bilmiyorum; sadece açabiliyorum.' };
     }
 
     // Televizyon
@@ -304,32 +265,11 @@
         return { gorevler: [{ tur: 'isik', oda: (b.hepsi || (b.cogulIsik && !oda)) ? 'hepsi' : (oda || 'kullanici'), acik: acik }] };
     }
 
-    // Kapı (kapak değil)
-    if (b.kapi && !b.kapak) {
-      if (f('ac')) return { gorevler: [{ tur: 'kapiAc', oda: oda }] };
-      if (f('kapat')) return { gorevler: [{ tur: 'kapiKapat', oda: oda }] };
-    }
+    // Kolu gerektiren işler: getirme, kapak/kapı/buzdolabı açma-kapama
+    if (b.kollu || f('getir') || ((b.kapi || b.buzdolabi) && (f('ac') || f('kapat') || f('yak'))))
+      return { hata: KOL_YOK_MESAJI };
 
-    // Şişenin kapağını aç (getirmeden)
-    if (f('ac') && !f('getir') && (b.kapak || b.esyalar.indexOf('su') >= 0))
-      return { gorevler: [{ tur: 'kapakAc', esya: 'su' }] };
-
-    // Eşya getir
-    if (b.esyalar.length && (f('getir') || f('gotur') || f('ac') || fiiller.length === 0)) {
-      var yone = b.odalar.filter(function (o) { return o.hal === 'yonelme'; })[0];
-      var kaynak = b.odalar.filter(function (o) { return o.hal !== 'yonelme'; })[0];
-      var gorevler = b.esyalar.map(function (e) {
-        return {
-          tur: 'getir', esya: e,
-          kapakAc: e === 'su' && (f('ac') || b.kapak),
-          hedefOda: yone ? yone.id : null,
-          kaynakOda: kaynak ? kaynak.id : null
-        };
-      });
-      return { gorevler: gorevler };
-    }
-
-    // "küvete git", "kumandaya git" (oda değil, belirli bir yer/eşya)
+    // "küvete git", "kumandaya git" (oda değil, belirli bir mobilya)
     if (f('git') && !b.beni) {
       var gy = hedefYerSec(b);
       if (gy) return { gorevler: [{ tur: 'git', yer: gy }] };
@@ -341,18 +281,16 @@
     return null;
   }
 
-  var ORNEKLER = 'Örnekler: "mutfaktan su getir", "şişeyi açıp getir", "ışığı kapat", ' +
-    '"tv yi aç", "kapıyı kapat", "beni salona götür", "buzdolabını aç".';
+  var ORNEKLER = 'Örnekler: "mutfağa git", "ışığı kapat", "tv yi aç", "yanıma gel", ' +
+    '"beni yatak odasına götür".';
 
   // Anlaşılmayan parça için işe yarar bir mesaj: bilinmeyen kelimeyi ve bilinenleri söyler
   function anlasilmadiMesaji(p, fiiller) {
     var bilinmeyen = p.metin.split(' ').filter(function (w) {
       return w && !fiilTuru(w) && !YARDIMCI.test(w) && !/^(beni|bana|bizi|bize|bunu|sunu|onu)$/.test(w) &&
-        !ESYALAR.some(function (e) { return e.re.test(w); }) && !yerBulKelime(w) &&
+        !KOLLU_ESYALAR.test(w) && !yerBulKelime(w) &&
         !ODA_KALIPLARI.some(function (o) { return o.re.test(w); });
     })[0];
-    if (bilinmeyen && fiiller.indexOf('getir') >= 0)
-      return '"' + bilinmeyen + '" diye bir şey bulamadım. Getirebileceklerim: ' + bilinenEsyalar() + '.';
     if (bilinmeyen && (fiiller.indexOf('git') >= 0 || fiiller.indexOf('gotur') >= 0))
       return '"' + bilinmeyen + '" diye bir yer bilmiyorum. Gidebileceğim yerler: ' + bilinenYerler() + '.';
     return 'Şunu anlayamadım: "' + p.metin + '"';
@@ -366,7 +304,7 @@
     var parcalar = parcala(temiz.split(' ')).map(incele);
     var gorevler = [], mesajlar = [], dur = false;
 
-    // Fiili olmayan parçaya sonraki parçanın fiilini ver ("havlu ve ilaç getir")
+    // Fiili olmayan parçaya sonraki parçanın fiilini ver ("salon ve mutfağa git")
     var fiilListeleri = parcalar.map(function (p) { return p.fiiller; });
     for (var i = 0; i < parcalar.length; i++) {
       if (fiilListeleri[i].length) continue;
@@ -375,15 +313,10 @@
     }
 
     parcalar.forEach(function (p, i) {
-      var bos = !p.esyalar.length && !p.odalar.length && !p.fiiller.length && !p.tv && !p.isik &&
-        !p.kapi && !p.kapak && !p.buzdolabi && !p.beni && !p.yerler.length;
+      var bos = !p.kollu && !p.odalar.length && !p.fiiller.length && !p.tv && !p.isik &&
+        !p.kapi && !p.buzdolabi && !p.beni && !p.yerler.length;
       if (bos) return; // "lütfen", "bana" gibi dolgu
       var s = parcaAnla(p, fiilListeleri[i]);
-      // "kapağını aç ve bana getir": eşya adı yok, bir önceki işteki eşya kastedilir
-      if (!s && fiilListeleri[i].indexOf('getir') >= 0 && !p.esyalar.length) {
-        var onceki = gorevler[gorevler.length - 1];
-        if (onceki && onceki.esya) s = { gorevler: [{ tur: 'getir', esya: onceki.esya, kapakAc: false, hedefOda: null, kaynakOda: null }] };
-      }
       if (!s) { mesajlar.push(anlasilmadiMesaji(p, fiilListeleri[i])); return; }
       if (s.dur) { dur = true; return; }
       if (s.hata) { mesajlar.push(s.hata); return; }
@@ -391,10 +324,12 @@
     });
 
     if (!gorevler.length && !dur && !mesajlar.length) mesajlar.push('Komutu anlayamadım. ' + ORNEKLER);
+    // aynı uyarı birden çok parçadan gelirse bir kez yazılsın
+    mesajlar = mesajlar.filter(function (m, i) { return mesajlar.indexOf(m) === i; });
     return { gorevler: gorevler, dur: dur, mesaj: mesajlar.join(' ') };
   }
 
-  var API = { anla: anla, katla: katla, ozetle: ozetle, ESYA_AD: ESYA_AD };
+  var API = { anla: anla, katla: katla, ozetle: ozetle, KOL_YOK_MESAJI: KOL_YOK_MESAJI };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else kok.Anlayici = API;
 })(typeof window !== 'undefined' ? window : globalThis);

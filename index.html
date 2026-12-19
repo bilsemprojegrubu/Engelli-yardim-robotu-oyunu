@@ -21,12 +21,13 @@
         <button id="gorunum3d" class="gorunum" type="button" aria-pressed="true">3D</button>
         <button id="gorunum2d" class="gorunum" type="button" aria-pressed="false">2D</button>
         <button id="kameraSifirla" class="gorunum" type="button">Kamerayı sıfırla</button>
+        <button id="robotGozu" class="gorunum" type="button" aria-pressed="false">Robotun gözü</button>
+        <button id="duvarYuksek" class="gorunum" type="button" aria-pressed="false">Duvarları yükselt</button>
       </div>
       <div class="sahne-sarmal" id="sahneSarmal">
         <canvas id="sahne" hidden aria-label="Kuş bakışı ev: robot turuncu, sen mavi daire"></canvas>
       </div>
-      <p class="ipucu">Mavi figür sensin. 3D'de sürükleyerek döndür, tekerlek/iki parmakla yakınlaştır. Zemine tıklayarak yerini değiştirebilirsin (robot çalışırken değil).
-        Küçük koyu nokta şişenin kapağının sıkı olduğunu, boş nokta açık olduğunu gösterir.</p>
+      <p class="ipucu">Mavi figür sensin. 3D'de sürükleyerek döndür, tekerlek/iki parmakla yakınlaştır. Zemine tıklayarak yerini değiştirebilirsin (robot çalışırken değil).</p>
       <div class="acil-sira">
         <button id="acilBtn" class="acil" type="button" aria-pressed="false">ACİL DURDUR</button>
         <button id="sifirlaBtn" class="ikincil" type="button">Evi sıfırla</button>
@@ -41,7 +42,7 @@
         <h2 id="komutBaslik">Komut ver</h2>
         <form id="komutForm" autocomplete="off">
           <label for="komutGirdi" class="gizli">Robota komut</label>
-          <input id="komutGirdi" type="text" placeholder='Örn: havluyu getir ve banyonun ışığını kapat' maxlength="200">
+          <input id="komutGirdi" type="text" placeholder='Örn: mutfağa git ve banyonun ışığını kapat' maxlength="200">
           <div class="dugme-sira">
             <button type="submit" id="gonderBtn">Gönder</button>
             <button type="button" id="sesBtn" class="ikincil">🎤 Sesle söyle</button>
@@ -64,13 +65,12 @@
       <section class="kart" aria-labelledby="ayarBaslik">
         <h2 id="ayarBaslik">Ayarlar</h2>
         <div class="ayar">
-          <label for="ayarTork">Robotun kavrama torku: <output id="ayarTorkDeger"></output> N·m</label>
-          <input id="ayarTork" type="range">
-          <p class="not" id="torkNot"></p>
-        </div>
-        <div class="ayar">
-          <label for="ayarHata">Tutma / ölçüm hatası: <output id="ayarHataDeger"></output> %</label>
-          <input id="ayarHata" type="range">
+          <label for="evSecim">Ev:</label>
+          <select id="evSecim">
+            <option value="hazir">Hazır ev</option>
+            <option value="plan">Gerçek evim (plan)</option>
+          </select>
+          <p class="not"><a href="plan.html">Evimin planını çiz / düzenle →</a></p>
         </div>
         <div class="ayar">
           <label for="ayarHiz">Oyun hızı: <output id="ayarHizDeger"></output>×</label>
@@ -84,11 +84,6 @@
         <p id="grafikOzet" class="not"></p>
         <button id="kayitSilBtn" class="ikincil kucuk" type="button">Bu tarayıcıdaki kayıtları sil</button>
       </section>
-
-      <details class="kart">
-        <summary>Varsayımlar (gerçek ölçümle değişecek)</summary>
-        <table class="tablo" id="varsayimTablo"></table>
-      </details>
 
       <details class="kart">
         <summary>Beceri arayüzü (gerçek robota bağlanacak katman)</summary>
@@ -105,6 +100,7 @@
   <script src="js/sabitler.js"></script>
   <script src="js/yolbul.js"></script>
   <script src="js/dunya.js"></script>
+  <script src="js/plan.js"></script>
   <script src="js/anlayici.js"></script>
   <script src="js/planlayici.js"></script>
   <script src="js/beceriler.js"></script>

@@ -10,6 +10,8 @@ Kaynak: ekibin TASIMA_NOTU_TAM.md dosyası ve çizimleri. Ölçüler **varsayım
 - İki kol (omuz, dirsek, bilek); her kolun ucunda kemerli el (bantlı tutucu).
 - Kol uzanıkken robot yürümez. Yürürken kollar katlı, kafa alçakta.
 
+> **Güncelleme — prototip sürümü:** İlk prototip (Arduino Uno, 3 HC-SR04, L298N, küçük tekerlekli gövde) **kolsuzdur**. Aşağıdaki kol/tutaç gerektiren özellikler (kapak açma, kapı/buzdolabı açma, eşya getirme, itme, sandalye, destek) simülasyondan **silindi**. Bunlar **tam robot için ileride** yeniden eklenecek; bu dosya tam robotun hedef listesidir. Simülasyonda şimdi olanlar: hedefe gitme, evi tarama, ışık/TV düğmesi, yanıma gel, beni X'e götür (eşlik).
+
 ## Özellikler
 1. **Şişe kapağı açma (ana iş):** bir el şişenin gövdesini sabit tutar, öbür el kayışla kapağı çevirir; açıp sahibine verir.
 2. **Kendine destek:** kişi ayağa kalkarken tutunup güç alabilsin diye robot sabit durur (tekerlekler kilitli).
@@ -33,5 +35,5 @@ Kaynak: ekibin TASIMA_NOTU_TAM.md dosyası ve çizimleri. Ölçüler **varsayım
 - Gerçek sınır değerleri (devrilme açısı, itme kuvveti, kol yükü) simülasyonda varsayımdır; gerçek robotta ölçülüp güncellenecek. Robot kendi ölçümlerini (eğim sensörü, motor akımı) sınırı kontrol etmek için kullanır.
 
 ## Simülasyondaki durum (Eğitim Laboratuvarı)
-- Öğrenildi: hedefe gitme, evi tarama, kapak açma (ve "açamıyorum" deme), eşya itme ile güç/devrilme sınırı ("yapamam" deme), kumanda getirme ve "şişeyi aç ve getir" zincirleri.
-- Sırada: buzdolabı açma (geri giderek), tekerlekli sandalye itme, ayağa kalkarken destek.
+- Var: hedefe gitme, evi tarama (hafızalı sinir ağı, hazır beyin), ışık/TV, yanıma gel, beni X'e götür.
+- Çıkarıldı (tam robot için ileride): kapak açma, eşya itme ve devrilme/güç sınırı, kumanda/şişe getirme zincirleri, kapı ve buzdolabı açma, tekerlekli sandalye, ayağa kalkarken destek.

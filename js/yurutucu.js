@@ -11,11 +11,12 @@
   var Anlayici = kok.Anlayici || require('./anlayici.js');
   var Planlayici = kok.Planlayici || require('./planlayici.js');
   var Beceriler = kok.Beceriler || require('./beceriler.js');
+  var S = kok.Sabitler || require('./sabitler.js');
 
   /*
    * ortam:
    *   surucu                       beceri sürücüsü
-   *   ayarlar()                    {kavramaTorku, hataYuzdesi, hiz}
+   *   ayarlar()                    {hiz}
    *   gunluk(mesaj, tur)           tur: 'bilgi' | 'basari' | 'hata' | 'adim'
    *   kayitEt(kayit)               görev bitince çağrılır
    *   planGoster(gorev, plan)      (isteğe bağlı) arayüzde planı göster
@@ -35,10 +36,9 @@
 
     for (var gi = 0; gi < anlam.gorevler.length; gi++) {
       var gorev = anlam.gorevler[gi];
-      var ayar = ortam.ayarlar();
       ortam.gunluk('Görev ' + (gi + 1) + '/' + anlam.gorevler.length + ': ' + gorev.ozet, 'adim');
 
-      var basari = false, neden = '', kapakTorku = null;
+      var basari = false, neden = '';
       try {
         var gozlem = ortam.surucu.algi();
         var plan = Planlayici.planla(gorev, gozlem);
@@ -47,9 +47,6 @@
 
         if (plan.hata) { neden = plan.hata; }
         else {
-          // Bu görevde şişenin kapağı açılacaksa o anki kapak torkunu kaydet
-          if (plan.adimlar.some(function (a) { return a.beceri === 'kapakAc'; }))
-            kapakTorku = gozlem.esyalar.su.kapakTorku;
           basari = true;
           for (var i = 0; i < plan.adimlar.length; i++) {
             var a = plan.adimlar[i];
@@ -75,8 +72,9 @@
 
       var kayit = {
         komut: gorev.ozet, basari: basari,
-        kavramaTorku: ayar.kavramaTorku, hataYuzdesi: ayar.hataYuzdesi,
-        kapakTorku: kapakTorku, zaman: new Date().toISOString()
+        // Kolsuz prototipte tork/hata yok; takım tablosu şeması bozulmasın diye sabit değer gider
+        kavramaTorku: S.TAKIM_KAYIT_SABITLERI.kavramaTorku, hataYuzdesi: S.TAKIM_KAYIT_SABITLERI.hataYuzdesi,
+        kapakTorku: null, zaman: new Date().toISOString()
       };
       sonuc.sonuclar.push({ gorev: gorev, basari: basari, neden: neden });
       ortam.gunluk(basari ? 'Görev tamam: ' + gorev.ozet : 'Görev BAŞARISIZ: ' + gorev.ozet + (neden ? ' — ' + neden : ''),

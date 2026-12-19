@@ -75,7 +75,17 @@
 
   // ---------- Dünya ----------
   function dunyayiKur() {
-    dunya = Dunya.kur();
+    // Ev seçimi: "Gerçek evim (plan)" seçiliyse plan.html'de çizilen ev kurulur; sorun olursa hazır eve dönülür.
+    dunya = null;
+    if (window.Plan && Plan.secimiOku() === 'plan') {
+      var ham = Plan.yukle();
+      if (ham) {
+        try { dunya = Dunya.kur(null, ham); }
+        catch (e) { setTimeout(function () { gunluk('Planın evi kurulamadı (' + e.message + '); hazır ev açıldı.', 'hata'); }, 0); }
+      } else setTimeout(function () { gunluk('Kayıtlı plan yok; hazır ev açıldı. Önce plan.html sayfasında evini çiz.', 'hata'); }, 0);
+    }
+    if (!dunya) dunya = Dunya.kur();
+    if (dunya.planUyarilari) dunya.planUyarilari.forEach(function (u) { setTimeout(function () { gunluk('Plan uyarısı: ' + u, 'bilgi'); }, 0); });
     surucu = new SurucuSim.SimSurucu(dunya, {
       ayarlar: function () { return ayarlar; },
       animasyon: animasyon,
@@ -214,19 +224,29 @@
   // ---------- Başlangıç ----------
   // 2D / 3D görünüm düğmeleri; 3D desteklenmiyorsa (WebGL yok) yalnız 2D kalır.
   function gorunumKur(uc) {
-    var c2 = $('sahne'), b3 = $('gorunum3d'), b2 = $('gorunum2d'), bs = $('kameraSifirla');
+    var c2 = $('sahne'), b3 = $('gorunum3d'), b2 = $('gorunum2d'), bs = $('kameraSifirla'), bg = $('robotGozu'), bd = $('duvarYuksek');
     function sec(mod) {
       var u3 = mod === '3d' && !!uc;
       c2.hidden = u3;
       var c3 = $('sahne3d'); if (c3) c3.hidden = !u3;
       b3.setAttribute('aria-pressed', String(u3)); b2.setAttribute('aria-pressed', String(!u3));
-      bs.hidden = !u3;
+      bs.hidden = !u3; bg.hidden = !u3; bd.hidden = !u3;
       try { localStorage.setItem('gorunum', u3 ? '3d' : '2d'); } catch (e) { /* önemli değil */ }
     }
-    if (!uc) { b3.hidden = true; b2.hidden = true; bs.hidden = true; c2.hidden = false; return; }
+    if (!uc) { b3.hidden = true; b2.hidden = true; bs.hidden = true; bg.hidden = true; bd.hidden = true; c2.hidden = false; return; }
     b3.addEventListener('click', function () { sec('3d'); });
     b2.addEventListener('click', function () { sec('2d'); });
     bs.addEventListener('click', function () { uc.kamerayiSifirla(); });
+    // Robotun gözü: açıkken duvarlar zaten yüksek olur, "Duvarları yükselt" düğmesi devre dışı kalır.
+    bg.addEventListener('click', function () {
+      var ac = bg.getAttribute('aria-pressed') !== 'true';
+      uc.robotGozu(ac);
+      bg.setAttribute('aria-pressed', String(ac)); bd.disabled = ac;
+    });
+    bd.addEventListener('click', function () {
+      var ac = bd.getAttribute('aria-pressed') !== 'true';
+      uc.duvarYuksek(ac); bd.setAttribute('aria-pressed', String(ac));
+    });
     var kayit = '3d';
     try { kayit = localStorage.getItem('gorunum') || '3d'; } catch (e) { /* önemli değil */ }
     sec(kayit);
@@ -236,11 +256,8 @@
     dunyayiKur();
     $('oyuncuKodu').textContent = kod;
 
-    ayarKur('ayarTork', 'ayarTorkDeger', 'kavramaTorku', function (n) { return virgul(n, 1); });
-    ayarKur('ayarHata', 'ayarHataDeger', 'hataYuzdesi', function (n) { return String(Math.round(n)); });
     ayarKur('ayarHiz', 'ayarHizDeger', 'hiz', function (n) { return virgul(n, 1); });
-    $('torkNot').textContent = 'Şişe kapağını açmak için gereken tork ' + virgul(S.KAPAK_TORKU_MIN_NM, 1) + '–' +
-      virgul(S.KAPAK_TORKU_MAX_NM, 1) + ' N·m arasında rastgele. Kavrama torku kapak torkundan küçükse kapak açılmaz.';
+
 
     var tikla = function (x, y) {
       if (mesgul || acilDurdu) return;
@@ -261,11 +278,20 @@
     });
     $('sesBtn').addEventListener('click', sesiBaslat);
     $('acilBtn').addEventListener('click', function () { acilDegistir(); });
+    // Ev seçimi: seçimi kaydedip sayfayı yeniler (ev boyutu değişince 2D/3D sahne baştan kurulur)
+    if ($('evSecim')) {
+      $('evSecim').value = (window.Plan && Plan.secimiOku()) || 'hazir';
+      $('evSecim').addEventListener('change', function () {
+        if (mesgul) { this.value = Plan.secimiOku(); return; }
+        Plan.secimiKaydet(this.value);
+        window.location.reload();
+      });
+    }
     $('sifirlaBtn').addEventListener('click', function () {
       if (mesgul) return;
       dunyayiKur();
       $('planListesi').innerHTML = '<li class="bos">Henüz plan yok.</li>';
-      gunluk('Ev sıfırlandı: kapılar rastgele, şişenin kapak torku yeniden seçildi.', 'bilgi');
+      gunluk('Ev sıfırlandı.', 'bilgi');
     });
     $('kayitSilBtn').addEventListener('click', function () {
       if (window.confirm('Bu tarayıcıdaki görev kayıtları silinsin mi? (Takım kaydındaki satırlar silinmez.)')) {
@@ -277,9 +303,8 @@
     });
 
     // Örnek komutlar
-    ['mutfaktan su getir', 'şişeyi açıp getir', 'havluyu getir ve banyonun ışığını kapat', 'tv yi aç',
-      'ışığı kapatır mısın', 'kapıyı kapat', 'tekerlekli sandalyeyi getir', 'beni yatak odasına götür',
-      'buzdolabını aç'].forEach(function (m) {
+    ['mutfağa git', 'salona git ve tv yi aç', 'banyonun ışığını kapat', 'tv yi aç',
+      'ışığı kapatır mısın', 'yanıma gel', 'beni yatak odasına götür', 'buzdolabına git'].forEach(function (m) {
       var b = document.createElement('button');
       b.type = 'button'; b.textContent = m;
       b.addEventListener('click', function () { komutVer(m); });
@@ -290,18 +315,7 @@
     var sesEngel = Ses.engel();
     if (sesEngel) { $('sesDurum').textContent = sesEngel; $('sesDurum').className = 'ses-durum hata'; }
 
-    // Varsayımlar tablosu
-    var tablo = $('varsayimTablo');
-    tablo.innerHTML = '<tr><th>Ad</th><th>Değer</th><th>Açıklama</th></tr>';
-    S.LISTE.forEach(function (s) {
-      var tr = document.createElement('tr');
-      [s.ad, s.deger + (s.birim ? ' ' + s.birim : ''), s.aciklama + (s.varsayim ? '' : '')].forEach(function (t, i) {
-        var td = document.createElement(i === 0 ? 'th' : 'td'); td.textContent = t; tr.appendChild(td);
-      });
-      tablo.appendChild(tr);
-    });
-
-    // Beceri arayüzü listesi
+    // Beceri arayüzü listesi (gerçek robota bağlanacak katman)
     Beceriler.katalog().forEach(function (b) {
       var li = document.createElement('li');
       var c = document.createElement('code');
