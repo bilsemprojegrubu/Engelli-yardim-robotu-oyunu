@@ -121,7 +121,7 @@
   }
 
   Bolum.prototype._kur = function (secenek) {
-    var rng = this.rng, d = Dunya.kur(rng), W = d.genislik, H = d.yukseklik, x, y;
+    var rng = this.rng, d = Dunya.kur(rng, secenek && secenek.plan), W = d.genislik, H = d.yukseklik, x, y;
     this.d = d; this.W = W; this.H = H;
     var engel = [], mobil = [], kapi = [], bilinen = [], ziyaret = [];
     for (y = 0; y < H; y++) {

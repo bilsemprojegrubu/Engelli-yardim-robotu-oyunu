@@ -110,7 +110,15 @@
   // ---------- Eğitim döngüsü ----------
   function ortam() {
     var k = +$('kayma').value / 100;
-    return { kayma: k, gurultu: k > 0 ? 0.1 : 0, rastgeleEngel: 5 };
+    return { kayma: k, gurultu: k > 0 ? 0.1 : 0, rastgeleEngel: 5, plan: planHam() };
+  }
+  // "Gerçek evim (plan)" seçiliyse kayıtlı planı verir; yoksa ya da bozuksa null (rastgele evler)
+  function planHam() {
+    if (!window.Plan || !$('evSecim') || $('evSecim').value !== 'plan') return null;
+    var ham = Plan.yukle();
+    if (!ham) return null;
+    try { Plan.donustur(ham, false); } catch (e) { return null; }
+    return ham;
   }
   function degerlendirTest() { sonTest = O.degerlendir(egitici.theta, 24, ortam(), 777); }
   // ---------- Arka plan işçisi (Web Worker), ekranı açık tutma, hız ----------
@@ -269,6 +277,17 @@
 
   // ---------- Ayarlar ----------
   $('sicaklik').addEventListener('input', function () { $('sicDeger').textContent = virgul(+this.value, 2); });
+  if ($('evSecim')) {
+    $('evSecim').value = (window.Plan && Plan.secimiOku()) || 'hazir';
+    $('evSecim').addEventListener('change', function () {
+      Plan.secimiKaydet(this.value);
+      var ham = this.value === 'plan' ? Plan.yukle() : null;
+      $('evNot').textContent = this.value === 'plan'
+        ? (ham ? 'Eğitim ve izleme senin planındaki evde yapılacak.' : 'Kayıtlı plan yok; rastgele evler kullanılacak. Önce plan.html sayfasında evini çiz.')
+        : 'Rastgele evlerde eğitim daha genel öğrenir.';
+      if (isci && egitiyor) isci.postMessage({ tip: 'ortam', ortam: ortam() });
+    });
+  }
   $('kayma').addEventListener('input', function () { $('kaymaDeger').textContent = this.value; if (isci && egitiyor) isci.postMessage({ tip: 'ortam', ortam: ortam() }); });
   $('canliHiz').addEventListener('input', function () { $('canliHizDeger').textContent = this.value; });
   $('canliMod').addEventListener('change', function () { yeniBolum(); });
@@ -442,12 +461,14 @@
     c.fillStyle = '#4a4f5c'; c.fillRect(0, 0, W * CS, H * CS);
     Object.keys(b.d.odalar).forEach(function (id) {
       var o = b.d.odalar[id]; c.fillStyle = ODA_RENK[id] || '#eee';
+      if (o.takma) return;                                   // plan: eksik oda için eklenen kopya
+      if (o.hucreler) { o.hucreler.forEach(function (h) { c.fillRect(h[0] * CS, h[1] * CS, CS, CS); }); return; }
       c.fillRect(o.x0 * CS, o.y0 * CS, (o.x1 - o.x0 + 1) * CS, (o.y1 - o.y0 + 1) * CS);
     });
     for (y = 0; y < H; y++) for (x = 0; x < W; x++) {
       var kp = b.kapi[y][x];
       if (kp) hucreCiz(c, x, y, kp.acik ? '#e9dcc0' : '#8b5a2b');
-      else if (b.mobil[y][x]) hucreCiz(c, x, y, RENK[b.mobil[y][x]]);
+      else if (b.mobil[y][x]) hucreCiz(c, x, y, RENK[b.mobil[y][x]] || '#a58b6a');
       else if (b.engel[y][x] && !b.d.engel[y][x]) hucreCiz(c, x, y, '#9a7b5a');      // rastgele engel (koli)
     }
     izgara(c, W, H); gorusCiz(c, b); hedefCiz(c, b); gorevCiz(c, b); robotCiz(c, b);

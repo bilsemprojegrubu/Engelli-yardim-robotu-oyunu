@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ev Planı Editörü — Robot Ev Simülatörü</title>
+  <meta name="description" content="Kendi evinin planını ölçüleriyle çiz; robot oyunu ve eğitim laboratuvarı bu planı kullansın.">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="plan.css">
+</head>
+<body>
+  <header class="ust">
+    <h1>Ev Planı Editörü</h1>
+    <p class="alt">Evinin yukarıdan görünüşünü çiz. Her kare 50 cm. <a href="index.html">← Robot oyunu</a> · <a href="egitim.html">Eğitim laboratuvarı →</a></p>
+  </header>
+
+  <main class="plan-duzen">
+    <section class="kart plan-sol" aria-labelledby="cizimBaslik">
+      <h2 id="cizimBaslik">Çizim alanı</h2>
+      <div class="araclar" role="toolbar" aria-label="Çizim araçları">
+        <button type="button" class="arac secili" data-arac="duvar">Duvar</button>
+        <button type="button" class="arac" data-arac="kapi">Kapı</button>
+        <button type="button" class="arac" data-arac="esya">Eşya</button>
+        <button type="button" class="arac" data-arac="hedef">Hedef nokta</button>
+        <button type="button" class="arac" data-arac="robot">Robot başlangıcı</button>
+        <button type="button" class="arac" data-arac="sil">Sil</button>
+        <button type="button" id="geriAl" class="ikincil">Geri al</button>
+      </div>
+      <p id="aracIpucu" class="soluk kucuk" role="status"></p>
+      <div class="tuval-kap"><canvas id="tuval" aria-label="Ev planı çizimi"></canvas></div>
+      <p id="imlecBilgi" class="soluk kucuk" aria-live="off">&nbsp;</p>
+    </section>
+
+    <aside class="plan-sag">
+      <section class="kart" aria-labelledby="evBaslik">
+        <h2 id="evBaslik">Ev</h2>
+        <label class="ayar">Evin adı <input id="evAd" type="text" maxlength="40" value="Evim"></label>
+        <div class="satir2">
+          <label class="ayar">Genişlik (m) <input id="evGen" type="number" min="3" max="20" step="0.5" value="8.5"></label>
+          <label class="ayar">Yükseklik (m) <input id="evYuk" type="number" min="3" max="15" step="0.5" value="6.5"></label>
+        </div>
+        <button type="button" id="boyutBtn" class="ikincil kucuk">Boyutu uygula</button>
+        <button type="button" id="disDuvarBtn" class="ikincil kucuk">Dış duvarı çiz</button>
+        <button type="button" id="ornekBtn" class="ikincil kucuk">Örnek ev yükle</button>
+        <button type="button" id="temizBtn" class="ikincil kucuk">Hepsini temizle</button>
+      </section>
+
+      <section class="kart" aria-labelledby="esyaBaslik">
+        <h2 id="esyaBaslik">Eşya</h2>
+        <label class="ayar">Yerleştirilecek tür
+          <select id="esyaTur"></select></label>
+        <div id="esyaForm" class="gizli-form" hidden>
+          <p class="soluk kucuk">Seçili eşya (çizimde tıklayıp sürükleyerek de taşıyabilirsin):</p>
+          <label class="ayar">Ad <input id="eAd" type="text" maxlength="30"></label>
+          <div class="satir2">
+            <label class="ayar">Sol (m) <input id="eX" type="number" step="0.5" min="0"></label>
+            <label class="ayar">Üst (m) <input id="eY" type="number" step="0.5" min="0"></label>
+            <label class="ayar">Genişlik (m) <input id="eW" type="number" step="0.5" min="0.5" max="6"></label>
+            <label class="ayar">Derinlik (m) <input id="eH" type="number" step="0.5" min="0.5" max="6"></label>
+          </div>
+          <label class="ayar">Dönüş
+            <select id="eDonus"><option value="0">0°</option><option value="90">90°</option><option value="180">180°</option><option value="270">270°</option></select></label>
+          <button type="button" id="eSil" class="ikincil kucuk">Bu eşyayı sil</button>
+        </div>
+      </section>
+
+      <section class="kart" aria-labelledby="hedefBaslik">
+        <h2 id="hedefBaslik">Hedef noktalar</h2>
+        <label class="ayar">Ad <input id="hedefAd" type="text" maxlength="30" value="Salon"></label>
+        <div class="hizli">
+          <button type="button" class="ikincil kucuk" data-hizli="Salon">Salon</button>
+          <button type="button" class="ikincil kucuk" data-hizli="Mutfak">Mutfak</button>
+          <button type="button" class="ikincil kucuk" data-hizli="Yatak odası">Yatak odası</button>
+          <button type="button" class="ikincil kucuk" data-hizli="Banyo">Banyo</button>
+        </div>
+        <p class="soluk kucuk">"Hedef nokta" aracını seç, adı yaz ve odanın içine tıkla. Aynı ada tekrar tıklarsan nokta taşınır. Robot komutları (ör. "mutfaktan su getir") Salon, Mutfak, Yatak odası ve Banyo adlarını tanır; başka adlı odalar şimdilik sadece planda görünür.</p>
+        <ul id="hedefListe" class="liste"></ul>
+      </section>
+
+      <section class="kart" aria-labelledby="kontrolBaslik">
+        <h2 id="kontrolBaslik">Plan kontrolü</h2>
+        <div id="kontrol" role="status" aria-live="polite"></div>
+      </section>
+
+      <section class="kart" aria-labelledby="dosyaBaslik">
+        <h2 id="dosyaBaslik">Kaydet ve kullan</h2>
+        <p id="kayitDurum" class="soluk kucuk" role="status"></p>
+        <button type="button" id="indirBtn">Planı indir (JSON)</button>
+        <label class="dosya-btn ikincil">Plan dosyası yükle
+          <input id="yukleDosya" type="file" accept=".json,application/json" class="gizli"></label>
+        <p id="dosyaSonuc" class="soluk kucuk" role="status"></p>
+        <div class="hizli">
+          <a class="dugme-link" id="oyunLink" href="index.html">Oyunda dene</a>
+          <a class="dugme-link" id="egitimLink" href="egitim.html">Eğitimde kullan</a>
+        </div>
+      </section>
+    </aside>
+  </main>
+
+  <p class="alt-bilgi">Plan bu tarayıcıda saklanır (tarayıcı kaydı kapalıysa dosya olarak indir). Gerçek ölçüler yaklaşık 50 cm'lik karelere yuvarlanır.</p>
+
+  <script src="js/sabitler.js"></script>
+  <script src="js/yolbul.js"></script>
+  <script src="js/dunya.js"></script>
+  <script src="js/plan.js"></script>
+  <script src="js/plan_arayuz.js"></script>
+</body>
+</html>

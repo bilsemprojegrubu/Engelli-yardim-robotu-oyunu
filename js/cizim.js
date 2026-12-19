@@ -6,6 +6,8 @@
   var Dunya = kok.Dunya;
   var CS = 40;                               // bir hücrenin piksel boyu
   var ZEMIN = { salon: '#f3e6d0', mutfak: '#eef3df', yatak: '#ece3f2', banyo: '#dfeef5' };
+  var ZEMIN_YEDEK = ['#f1ead8', '#e6eef3', '#f0e4ea', '#e8f0e0', '#efe9f5'];   // plandaki özel odalar için
+  function zeminRengi(id, sira) { return ZEMIN[id] || ZEMIN_YEDEK[sira % ZEMIN_YEDEK.length]; }
 
   function yuvarlakDikdortgen(c, x, y, w, h, r) {
     c.beginPath();
@@ -22,9 +24,15 @@
     c.fillStyle = '#4a4f5c'; c.fillRect(0, 0, W, H);                 // duvarlar
 
     // Zeminler
-    Object.keys(d.odalar).forEach(function (id) {
+    Object.keys(d.odalar).forEach(function (id, sira) {
       var o = d.odalar[id];
-      c.fillStyle = ZEMIN[id];
+      if (o.takma) return;                                   // plan: eksik oda için eklenen kopya çizilmez
+      c.fillStyle = zeminRengi(id, sira);
+      if (o.hucreler) {                                      // plan: L biçimli odalar hücre hücre çizilir
+        c.strokeStyle = 'rgba(0,0,0,0.05)'; c.lineWidth = 1;
+        o.hucreler.forEach(function (h) { c.fillRect(h[0] * CS, h[1] * CS, CS, CS); c.strokeRect(h[0] * CS, h[1] * CS, CS, CS); });
+        return;
+      }
       c.fillRect(o.x0 * CS, o.y0 * CS, (o.x1 - o.x0 + 1) * CS, (o.y1 - o.y0 + 1) * CS);
       c.strokeStyle = 'rgba(0,0,0,0.05)'; c.lineWidth = 1;
       for (var x = o.x0; x <= o.x1 + 1; x++) { c.beginPath(); c.moveTo(x * CS, o.y0 * CS); c.lineTo(x * CS, (o.y1 + 1) * CS); c.stroke(); }
@@ -50,18 +58,19 @@
       var x = m.x * CS + 2, y = m.y * CS + 2, w = m.w * CS - 4, h = m.h * CS - 4;
       c.fillStyle = m.renk; yuvarlakDikdortgen(c, x, y, w, h, 6); c.fill();
       c.strokeStyle = 'rgba(0,0,0,0.25)'; c.lineWidth = 1; c.stroke();
-      if (m.id === 'tv') {                                           // ekran
+      if ((m.tur || m.id) === 'tv') {                                // ekran
         c.fillStyle = d.aygitlar.tv.acik ? '#8fd3ff' : '#11131a';
         c.fillRect(x + 6, y + 5, w - 12, h - 12);
       }
       // Etiket altta durur; üstteki eşya rozetleriyle çakışmasın
-      c.fillStyle = m.id === 'tv' ? (d.aygitlar.tv.acik ? '#0b3a5a' : '#9aa3b2') : 'rgba(0,0,0,0.55)';
+      c.fillStyle = (m.tur || m.id) === 'tv' ? (d.aygitlar.tv.acik ? '#0b3a5a' : '#9aa3b2') : 'rgba(0,0,0,0.55)';
       c.font = '9px system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'alphabetic';
       c.fillText(m.ad, x + w / 2, y + h - 3);
     });
 
     // Buzdolabı kapısı (menteşe etrafında yay çizer)
-    var f = d.aygitlar.buzdolabi, ft = f.aci * Math.PI / 180;
+    var f = d.aygitlar.buzdolabi, ft = f ? f.aci * Math.PI / 180 : 0;
+    if (f) {
     var mx = f.mentese.x * CS, my = f.mentese.y * CS;
     var ex = mx - Math.cos(ft) * f.kapiUzunlugu * CS, ey = my + Math.sin(ft) * f.kapiUzunlugu * CS;
     c.lineCap = 'round';
@@ -69,10 +78,12 @@
     c.strokeStyle = '#eef2f5'; c.lineWidth = 6; c.beginPath(); c.moveTo(mx, my); c.lineTo(ex, ey); c.stroke();
     var tx = mx - Math.cos(ft) * f.tutacMesafesi * CS, ty = my + Math.sin(ft) * f.tutacMesafesi * CS;
     c.fillStyle = '#555'; c.beginPath(); c.arc(tx, ty, 3.5, 0, 6.283); c.fill();
+    }
 
     // Işık anahtarları
     Object.keys(d.odalar).forEach(function (id) {
-      var o = d.odalar[id], a = o.anahtar, x = a.x * CS, y = a.y * CS, kx, ky, kw, kh;
+      var o = d.odalar[id], a = o.anahtar; if (o.takma) return;
+      var x = a.x * CS, y = a.y * CS, kx, ky, kw, kh;
       if (a.yon === 'd') { kx = x + CS - 5; ky = y + CS / 2 - 7; kw = 8; kh = 14; }
       else if (a.yon === 'b') { kx = x - 3; ky = y + CS / 2 - 7; kw = 8; kh = 14; }
       else { kx = x + CS / 2 - 7; ky = y - 3; kw = 14; kh = 8; }
@@ -108,9 +119,10 @@
     // Işığı kapalı odaları karart
     Object.keys(d.odalar).forEach(function (id) {
       var o = d.odalar[id];
-      if (!o.isik) {
+      if (!o.isik && !o.takma) {
         c.fillStyle = 'rgba(15,25,70,0.38)';
-        c.fillRect(o.x0 * CS, o.y0 * CS, (o.x1 - o.x0 + 1) * CS, (o.y1 - o.y0 + 1) * CS);
+        if (o.hucreler) o.hucreler.forEach(function (h) { c.fillRect(h[0] * CS, h[1] * CS, CS, CS); });
+        else c.fillRect(o.x0 * CS, o.y0 * CS, (o.x1 - o.x0 + 1) * CS, (o.y1 - o.y0 + 1) * CS);
       }
     });
 
@@ -118,6 +130,7 @@
     c.font = 'bold 11px system-ui, sans-serif'; c.textAlign = 'left'; c.textBaseline = 'alphabetic';
     Object.keys(d.odalar).forEach(function (id) {
       var o = d.odalar[id];
+      if (o.takma) return;
       c.fillStyle = 'rgba(0,0,0,0.38)';
       c.fillText(o.ad + (o.isik ? '' : ' (ışık kapalı)'), o.x0 * CS + 6, o.y0 * CS + 13);
     });

@@ -94,6 +94,7 @@
 
       if (id === 'buzdolabi_tutacagi') {
         var f = d.aygitlar.buzdolabi;
+        if (!f) return hata('Bu evde buzdolabı yok.');
         if (rh.x !== f.onHucre.x || rh.y !== f.onHucre.y) return hata('Buzdolabının önünde değilim.');
         var yon0 = r.yon, dy = aciFarki(yon0, -PI / 2);
         await anim(350, function (p) { r.yon = yon0 + dy * p; });
@@ -191,6 +192,7 @@
     this.tekerlekleCek = async function (nesne) {
       if (nesne !== 'buzdolabi') return hata('Bunu tekerlekle çekemem: ' + nesne);
       var r = d.robot, f = d.aygitlar.buzdolabi;
+      if (!f) return hata('Bu evde buzdolabı yok.');
       if (r.tuttugu !== 'buzdolabi_tutacagi') return hata('Önce tutacı tutmalıyım.');
 
       // Çekiş yeter mi? En çok çekebileceği kuvvet = sürtünme × kütle × g (en hafif kütleyle).
@@ -235,7 +237,7 @@
       if (Dunya.yurunebilir(d, h.x, h.y)) { r.x = h.x + 0.5; r.y = h.y + 0.5; }
       if (r.tuttugu === 'buzdolabi_tutacagi') r.tuttugu = null;
       var f = d.aygitlar.buzdolabi;
-      if (!f.acik) f.aci = 0;                          // yarım açılan kapı tekrar kapanır (varsayım)
+      if (f && !f.acik) f.aci = 0;                          // yarım açılan kapı tekrar kapanır (varsayım)
     };
   }
 

@@ -3,7 +3,7 @@
  * Sayfa donmaz; bilgisayarda sekme arka plandayken de eğitim sürer. (Telefonda ekran kapanınca ya da
  * tarayıcı arka plana geçince işletim sistemi sayfayı ve işçiyi dondurabilir; bunu engellemek mümkün değil.)
  */
-importScripts('sabitler.js', 'yolbul.js', 'dunya.js', 'ogrenme.js', 'beceri.js');
+importScripts('sabitler.js', 'yolbul.js', 'dunya.js', 'plan.js', 'ogrenme.js', 'beceri.js');
 var O = self.Ogrenme, BC = self.Beceri, eg = null, tur = null, calisiyor = false, tur_no = 0;
 
 self.onmessage = function (m) {

@@ -9,7 +9,9 @@
 
   var ZEMIN = { salon: 0xf3e6d0, mutfak: 0xeef3df, yatak: 0xece3f2, banyo: 0xdfeef5 };
   var YUKSEKLIK = { kanepe: 0.8, sehpa: 0.4, tv: 0.9, tezgah: 0.9, buzdolabi: 1.8, masa: 0.75, yatak: 0.55,
-    komodin: 0.5, lavabo: 0.85, klozet: 0.45, kuvet: 0.6, havluluk: 1.1 };
+    komodin: 0.5, lavabo: 0.85, klozet: 0.45, kuvet: 0.6, havluluk: 1.1,
+    koltuk: 0.8, dolap: 1.6, engel: 0.6 };                       // son üçü: plan editörü türleri
+  var ZEMIN_YEDEK = [0xf1ead8, 0xe6eef3, 0xf0e4ea, 0xe8f0e0, 0xefe9f5];
   var DUVAR_Y = 0.9;   // alçak duvar: içerisi yukarıdan görünsün
 
   function destekliMi() {
@@ -29,12 +31,13 @@
   function mobilyaYuksekligi(d, x, y) {
     for (var i = 0; i < d.mobilyalar.length; i++) {
       var m = d.mobilyalar[i];
-      if (x >= m.x && x < m.x + m.w && y >= m.y && y < m.y + m.h) return YUKSEKLIK[m.id] || 0.6;
+      if (x >= m.x && x < m.x + m.w && y >= m.y && y < m.y + m.h) return YUKSEKLIK[m.tur || m.id] || 0.6;
     }
     return 0;
   }
 
   function odaVarMi(d, x, y) {
+    if (d.odaHaritasi) return !!d.odaHaritasi[y][x];             // plan: oda haritasından
     return Object.keys(d.odalar).some(function (id) {
       var o = d.odalar[id];
       return x >= o.x0 && x <= o.x1 && y >= o.y0 && y <= o.y1;
@@ -153,12 +156,26 @@
     // Zemin, duvarlar
     var odaIsik = {};
     var odaZemin = {};
-    Object.keys(d0.odalar).forEach(function (id) {
+    Object.keys(d0.odalar).forEach(function (id, sira) {
       var o = d0.odalar[id];
+      if (o.takma) return;                                       // plan: eksik oda için eklenen kopya çizilmez
       var w = o.x1 - o.x0 + 1, h = o.y1 - o.y0 + 1;
-      var z = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshLambertMaterial({ color: ZEMIN[id] }));
-      z.rotation.x = -Math.PI / 2; z.position.set(o.x0 + w / 2, 0, o.y0 + h / 2); z.receiveShadow = true;
-      sahne.add(z); odaZemin[id] = z;
+      var renk = ZEMIN[id] !== undefined ? ZEMIN[id] : ZEMIN_YEDEK[sira % ZEMIN_YEDEK.length];
+      var z;
+      if (o.hucreler) {                                          // plan: L biçimli odalar hücre hücre
+        z = new THREE.Group();
+        var zm = new THREE.MeshLambertMaterial({ color: renk });
+        o.hucreler.forEach(function (c) {
+          var p = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), zm);
+          p.rotation.x = -Math.PI / 2; p.position.set(c[0] + 0.5, 0, c[1] + 0.5); p.receiveShadow = true; z.add(p);
+        });
+        z.material = zm;
+        sahne.add(z); odaZemin[id] = z;
+      } else {
+        z = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshLambertMaterial({ color: renk }));
+        z.rotation.x = -Math.PI / 2; z.position.set(o.x0 + w / 2, 0, o.y0 + h / 2); z.receiveShadow = true;
+        sahne.add(z); odaZemin[id] = z;
+      }
       var l = new THREE.PointLight(0xfff1cc, 0.45, 11, 1.6);
       l.position.set(o.x0 + w / 2, 2.2, o.y0 + h / 2);
       sahne.add(l); odaIsik[id] = l;
@@ -185,14 +202,14 @@
     // Mobilyalar
     var tvEkran = null;
     d0.mobilyalar.forEach(function (m) {
-      var yy = YUKSEKLIK[m.id] || 0.6;
+      var tur = m.tur || m.id, yy = YUKSEKLIK[tur] || 0.6;
       sahne.add(kutu(m.w - 0.08, yy, m.h - 0.08, new THREE.Color(m.renk), m.x + m.w / 2, yy / 2, m.y + m.h / 2));
-      if (m.id === 'tv') {
+      if (tur === 'tv') {
         tvEkran = new THREE.Mesh(new THREE.PlaneGeometry(m.w - 0.3, m.h - 0.3), new THREE.MeshBasicMaterial({ color: 0x11131a }));
         tvEkran.rotation.x = -Math.PI / 2; tvEkran.position.set(m.x + m.w / 2, yy + 0.01, m.y + m.h / 2);
         sahne.add(tvEkran);
       }
-      if (m.id === 'yatak') {
+      if (tur === 'yatak') {
         sahne.add(kutu(m.w - 0.5, 0.1, 0.5, 0xffffff, m.x + m.w / 2, yy + 0.05, m.y + 0.45));    // yastık
       }
       if (m.id === 'kuvet') {
@@ -211,6 +228,7 @@
     // Işık anahtarları
     var anahtarMesh = {};
     Object.keys(d0.odalar).forEach(function (id) {
+      if (d0.odalar[id].takma) return;
       var a = d0.odalar[id].anahtar;
       var ax = a.x + 0.5, az = a.y + 0.5;
       if (a.yon === 'd') ax = a.x + 0.97; else if (a.yon === 'b') ax = a.x + 0.03; else az = a.y + 0.03;
@@ -261,6 +279,7 @@
 
       Object.keys(d.odalar).forEach(function (id) {
         var acik = d.odalar[id].isik;
+        if (!odaIsik[id]) return;                                // plan: takma oda
         odaIsik[id].intensity = acik ? 0.45 : 0;
         odaIsik[id].userData.lamba.material.color.set(acik ? 0xffe08a : 0x555555);
         odaZemin[id].material.emissive.setHex(acik ? 0x000000 : 0x000000);
@@ -280,11 +299,15 @@
         kanatKoy(kapiMesh[i], hx, hz, dx, dz, 1, 0.4);
       });
 
-      var f = d.aygitlar.buzdolabi, ft = f.aci * Math.PI / 180;
-      var fdx = -Math.cos(ft), fdz = Math.sin(ft);
-      kanatKoy(dolapKapi, f.mentese.x, f.mentese.y, fdx, fdz, f.kapiUzunlugu, 0.9);
-      dolapKapi.scale.x = f.kapiUzunlugu;
-      dolapTutac.position.set(f.mentese.x + fdx * f.tutacMesafesi, 1.0, f.mentese.y + fdz * f.tutacMesafesi);
+      var f = d.aygitlar.buzdolabi;
+      dolapKapi.visible = dolapTutac.visible = !!f;              // planda buzdolabı olmayabilir
+      if (f) {
+        var ft = f.aci * Math.PI / 180;
+        var fdx = -Math.cos(ft), fdz = Math.sin(ft);
+        kanatKoy(dolapKapi, f.mentese.x, f.mentese.y, fdx, fdz, f.kapiUzunlugu, 0.9);
+        dolapKapi.scale.x = f.kapiUzunlugu;
+        dolapTutac.position.set(f.mentese.x + fdx * f.tutacMesafesi, 1.0, f.mentese.y + fdz * f.tutacMesafesi);
+      }
 
       var u = d.kullanici; kullanici.position.set(u.x, 0, u.y);
       var r = d.robot; robot.position.set(r.x, 0, r.y); robot.rotation.y = -r.yon;

@@ -149,6 +149,7 @@
 
     buzdolabiAc: function (g) {
       var f = g.aygitlar.buzdolabi;
+      if (!f) return { adimlar: [], hata: 'Bu evde (planda) açılabilir bir buzdolabı yok.' };
       if (f.acik) return { adimlar: [], bilgi: 'Buzdolabının kapısı zaten açık.' };
       var a = onHazirlik(g, null);
       a.push(adim('git', { hedef: { tur: 'hucre', x: f.onHucre.x, y: f.onHucre.y } }, 'Buzdolabının önüne git'));

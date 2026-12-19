@@ -64,6 +64,14 @@
       <section class="kart" aria-labelledby="ayarBaslik">
         <h2 id="ayarBaslik">Ayarlar</h2>
         <div class="ayar">
+          <label for="evSecim">Ev:</label>
+          <select id="evSecim">
+            <option value="hazir">Hazır ev (rastgele kapılar)</option>
+            <option value="plan">Gerçek evim (plan)</option>
+          </select>
+          <p class="not"><a href="plan.html">Evimin planını çiz / düzenle →</a></p>
+        </div>
+        <div class="ayar">
           <label for="ayarTork">Robotun kavrama torku: <output id="ayarTorkDeger"></output> N·m</label>
           <input id="ayarTork" type="range">
           <p class="not" id="torkNot"></p>
@@ -105,6 +113,7 @@
   <script src="js/sabitler.js"></script>
   <script src="js/yolbul.js"></script>
   <script src="js/dunya.js"></script>
+  <script src="js/plan.js"></script>
   <script src="js/anlayici.js"></script>
   <script src="js/planlayici.js"></script>
   <script src="js/beceriler.js"></script>

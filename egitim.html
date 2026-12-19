@@ -111,6 +111,12 @@
         <label class="ayar">Karar rastgeleliği (canlı izlemede): <output id="sicDeger">0,3</output>
           <input id="sicaklik" type="range" min="0" max="1" step="0.05" value="0.3"></label>
         <p class="soluk kucuk">0 = hep en iyi gördüğü hareket. Yükseldikçe robot her seferinde biraz farklı düşünür.</p>
+        <label class="ayar">Ev (eğitim ortamı):
+          <select id="evSecim">
+            <option value="hazir">Hazır evler (rastgele)</option>
+            <option value="plan">Gerçek evim (plan.html'de çizdiğim)</option>
+          </select></label>
+        <p id="evNot" class="soluk kucuk" role="status">Rastgele evlerde eğitim daha genel öğrenir. Gerçek evim seçilirse robot senin planında denenir.</p>
         <label class="ayar">Zemin kayması (gerçekte robotun hareketi sapar): <output id="kaymaDeger">0</output>%
           <input id="kayma" type="range" min="0" max="40" step="1" value="0"></label>
         <button id="uyumBtn" class="ikincil" type="button">Gerçeğe uyum dene (kayma %30 + sensör gürültüsü)</button>
@@ -172,6 +178,7 @@
   <script src="js/sabitler.js"></script>
   <script src="js/yolbul.js"></script>
   <script src="js/dunya.js"></script>
+  <script src="js/plan.js"></script>
   <script src="js/ogrenme.js"></script>
   <script src="js/hazir_beyin.js"></script>
   <script src="js/beceri.js"></script>

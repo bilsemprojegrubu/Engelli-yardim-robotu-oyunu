@@ -62,8 +62,13 @@
   /*
    * Yeni bir dünya kurar. rastgele: 0..1 arası sayı veren fonksiyon (testte sabitlenebilir).
    */
-  function kur(rastgele) {
+  function kur(rastgele, plan) {
     rastgele = rastgele || Math.random;
+    // Gerçek ev planı verildiyse onu ızgaraya çevir (js/plan.js yüklenmiş olmalı)
+    if (plan) {
+      if (!API.planKur) throw new Error('Plan desteği için js/plan.js yüklenmeli.');
+      return API.planKur(plan, rastgele);
+    }
     var d = {
       genislik: GENISLIK, yukseklik: YUKSEKLIK,
       odalar: {}, kapilar: [], mobilyalar: MOBILYALAR.map(function (m) { return Object.assign({}, m); }),
@@ -148,8 +153,9 @@
 
   // Bir hücrenin odası. Kapı hücresindeyse komşu bir odayı verir.
   function odaBul(d, x, y) {
-    var o = odaBulKoordinat(x, y);
-    if (o) return o;
+    var o;
+    if (d.odaHaritasi) { o = d.odaHaritasi[y] && d.odaHaritasi[y][x]; if (o) return o; }  // plan: oda haritası
+    else { o = odaBulKoordinat(x, y); if (o) return o; }
     var k = kapiBul(d, x, y);
     if (k) return k.odalar[0];
     return null;
@@ -163,6 +169,7 @@
     for (var y = o.y0; y <= o.y1; y++)
       for (var x = o.x0; x <= o.x1; x++) {
         if (d.engel[y][x]) continue;
+        if (d.odaHaritasi && d.odaHaritasi[y][x] !== o.id) continue;   // plan: başka odanın hücresi sayılmaz
         var m = Math.abs(x - cx) + Math.abs(y - cy);
         if (m < enMesafe) { enMesafe = m; en = { x: x, y: y }; }
       }
@@ -180,6 +187,7 @@
   function aygitHucreleri(d, id) {
     var m = d.mobilyalar.filter(function (m) { return m.id === id; })[0];
     var liste = [];
+    if (!m) return liste;                       // planda bu eşya olmayabilir
     for (var y = m.y; y < m.y + m.h; y++)
       for (var x = m.x; x < m.x + m.w; x++) liste.push({ x: x, y: y });
     return liste;

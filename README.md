@@ -301,3 +301,9 @@ Yol bulma beyninden ayrı, her becerinin kendi küçük, hafızalı beyni var; r
 Ölçüm (hazır beyin, eğitimde görülmeyen 100 bölüm): hedefe gitme %100, tarama kapsamı %97,9, ileri-geri bölüm başına 0,54, takılıp durma %0; 1.700 ek denemede hiç yerinde dönüp durmadı; kayma+gürültüde hedefe gitme %100, tarama %97,9. Eğitimsiz beyinde ileri-geri bölüm başına ~14–58.
 
 Dürüst sınırlar: girdilerin bir kısmı robotun kendi haritasından çıkan yön ipuçlarıdır (algı katmanı). Simülasyon basit bir ızgaradır; ödül sayıları ve ölçüler varsayımdır. Buzdolabı açma, tekerlekli sandalye itme ve ayağa kalkarken destek görevleri sırada; gerçek robota aktarım ayrıca gerçek testle doğrulanmalıdır.
+
+## Ev planı editörü (`plan.html`)
+
+Kendi evinin planını yukarıdan çiz: duvar, kapı, eşya (buzdolabı, masa, koltuk, yatak, dolap, TV, genel engel), isimli hedef noktalar ve robot başlangıcı. 1 kare = 50 cm. Plan tarayıcıya kaydedilir, JSON olarak indirilip yüklenebilir.
+Çizilen plan `js/plan.js` ile ızgara dünyasına çevrilir. Oyunda (Ayarlar → Ev) ve eğitim laboratuvarında (Ev eğitim ortamı) "Gerçek evim (plan)" seçilir; hazır evler yanında durur. Test: `node tests/plan_testi.js`.
+Sınırlama: sesli/yazılı komutlar Salon, Mutfak, Yatak odası ve Banyo adlarını tanır; başka adlı odalar şimdilik sadece planda görünür.

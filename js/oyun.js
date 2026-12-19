@@ -75,7 +75,17 @@
 
   // ---------- Dünya ----------
   function dunyayiKur() {
-    dunya = Dunya.kur();
+    // Ev seçimi: "Gerçek evim (plan)" seçiliyse plan.html'de çizilen ev kurulur; sorun olursa hazır eve dönülür.
+    dunya = null;
+    if (window.Plan && Plan.secimiOku() === 'plan') {
+      var ham = Plan.yukle();
+      if (ham) {
+        try { dunya = Dunya.kur(null, ham); }
+        catch (e) { setTimeout(function () { gunluk('Planın evi kurulamadı (' + e.message + '); hazır ev açıldı.', 'hata'); }, 0); }
+      } else setTimeout(function () { gunluk('Kayıtlı plan yok; hazır ev açıldı. Önce plan.html sayfasında evini çiz.', 'hata'); }, 0);
+    }
+    if (!dunya) dunya = Dunya.kur();
+    if (dunya.planUyarilari) dunya.planUyarilari.forEach(function (u) { setTimeout(function () { gunluk('Plan uyarısı: ' + u, 'bilgi'); }, 0); });
     surucu = new SurucuSim.SimSurucu(dunya, {
       ayarlar: function () { return ayarlar; },
       animasyon: animasyon,
@@ -261,6 +271,15 @@
     });
     $('sesBtn').addEventListener('click', sesiBaslat);
     $('acilBtn').addEventListener('click', function () { acilDegistir(); });
+    // Ev seçimi: seçimi kaydedip sayfayı yeniler (ev boyutu değişince 2D/3D sahne baştan kurulur)
+    if ($('evSecim')) {
+      $('evSecim').value = (window.Plan && Plan.secimiOku()) || 'hazir';
+      $('evSecim').addEventListener('change', function () {
+        if (mesgul) { this.value = Plan.secimiOku(); return; }
+        Plan.secimiKaydet(this.value);
+        window.location.reload();
+      });
+    }
     $('sifirlaBtn').addEventListener('click', function () {
       if (mesgul) return;
       dunyayiKur();
