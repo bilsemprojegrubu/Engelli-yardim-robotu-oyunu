@@ -1,5 +1,5 @@
 /*
- * beceriler.js — KATMAN 3: beceriler (git, tut, bırak, kapak aç, ışık, TV, kapı...).
+ * beceriler.js — KATMAN 3: beceriler (git, eşlik et, ışık, TV).
  *
  * BU DOSYA, "üst beyin" ile "donanım" arasındaki SINIRDIR.
  *   - Her becerinin bir ADI, bir GİRDİ ŞEMASI ve bir açıklaması var.
@@ -11,23 +11,17 @@
  *
  * SÜRÜCÜ ARAYÜZÜ (hepsi Promise döndürür; acil durumda 'acilDurdurma' hatası fırlatır):
  *   algi()                         -> dünyanın gözlemi (robot, eşyalar, kapılar, aygıtlar...)
- *   kavramaTorkuSiniri()           -> robotun en çok uygulayabileceği kavrama torku (N·m)
  *   ilerle(x, y, {eslik})          -> yan hücreye bir adım. {basari, neden}
- *   kavra(nesneId)                 -> tutacı kapat. {basari, neden, kaydi?}
- *   birak()                        -> elindekini bırak. {basari, neden}
- *   kapakCevir(esyaId)             -> tutulan şişenin kapağını çevir. {basari, neden, yeniden?}
- *   kapiHareketi(kapiId, acik)     -> kapıyı aç/kapat. {basari, neden}
  *   dugmeBas(hedef, acik)          -> 'tv' ya da 'isik:<oda>' düğmesine bas. {basari, neden}
- *   tekerlekleCek(nesne)           -> tutaçtan tutup tekerlekle geri giderek aç. {basari, neden}
+ *
+ * Not: Prototip robotun kolu yok; tutma, kapak açma, kapı/buzdolabı açma becerileri kaldırıldı.
  */
 (function (kok) {
   'use strict';
   var Dunya = kok.Dunya || require('./dunya.js');
   var YolBul = kok.YolBul || require('./yolbul.js');
-  var S = kok.Sabitler || require('./sabitler.js');
 
-  var SURUCU_ARAYUZU = ['algi', 'kavramaTorkuSiniri', 'ilerle', 'kavra', 'birak',
-    'kapakCevir', 'kapiHareketi', 'dugmeBas', 'tekerlekleCek'];
+  var SURUCU_ARAYUZU = ['algi', 'ilerle', 'dugmeBas'];
 
   // Sürücüde eksik metot var mı? (gerçek robot sürücüsü yazarken işe yarar)
   function surucuDogrula(surucu) {
@@ -96,10 +90,6 @@
         var m = Dunya.odaMerkezi(g, hedef.oda);
         return m ? { hucreler: [m] } : { hata: 'Odada boş yer yok.' };
       }
-      case 'esya': {
-        if (!g.esyalar[hedef.esya]) return { hata: 'Böyle bir eşya yok: ' + hedef.esya };
-        return { hucreler: yanHucreler(g, [Dunya.esyaHucresi(g, hedef.esya)], true) };
-      }
       case 'kullanici': {
         var u = Dunya.hucre(g.kullanici);
         var yan = yanHucreler(g, [u], false);
@@ -110,15 +100,11 @@
         var o = g.odalar[hedef.oda];
         return o ? { hucreler: [{ x: o.anahtar.x, y: o.anahtar.y }] } : { hata: 'Böyle bir oda yok.' };
       }
-      case 'kapi': {
-        var k = g.kapilar.filter(function (z) { return z.id === hedef.kapi; })[0];
-        return k ? { hucreler: yanHucreler(g, [{ x: k.x, y: k.y }], false) } : { hata: 'Böyle bir kapı yok.' };
-      }
     }
     return { hata: 'Bilinmeyen hedef türü: ' + hedef.tur };
   }
 
-  // Yolda yürü; kapalı kapıyı kendisi aç. eslik: kullanıcı da arkadan gelsin.
+  // Yolda yürü (kapılar hep açık geçit). eslik: kullanıcı da arkadan gelsin.
   async function yuru(o, hedefler, eslik) {
     var sr = o.surucu;
     for (var tur = 0; tur < 8; tur++) {                    // yol sırasında durum değişirse yeniden planla
@@ -130,12 +116,6 @@
       var tamam = true;
       for (var i = 0; i < yol.length; i++) {
         var h = yol[i];
-        var kapi = Dunya.kapiBul(sr.algi(), h.x, h.y);
-        if (kapi && !kapi.acik) {
-          o.gunluk('Kapı kapalı, açıyorum.');
-          var r0 = await sr.kapiHareketi(kapi.id, true);
-          if (!r0.basari) return r0;
-        }
         var r = await sr.ilerle(h.x, h.y, { eslik: !!eslik });
         if (!r.basari) { tamam = false; o.gunluk('Yol değişti: ' + r.neden); break; }
       }
@@ -145,8 +125,8 @@
   }
 
   // ---------- Beceriler ----------
-  tanimla('git', 'Verilen yere yürür (BFS ile yol bulur, kapalı kapıyı açar).',
-    { hedef: { tur: 'nesne', zorunlu: true, aciklama: '{tur:"hucre"|"oda"|"esya"|"kullanici"|"aygit"|"anahtar"|"kapi", ...}' } },
+  tanimla('git', 'Verilen yere yürür (BFS ile yol bulur).',
+    { hedef: { tur: 'nesne', zorunlu: true, aciklama: '{tur:"hucre"|"oda"|"kullanici"|"aygit"|"anahtar", ...}' } },
     async function (girdi, o) {
       var g = o.surucu.algi();
       var h = hedefHucreleri(g, girdi.hedef);
@@ -172,36 +152,6 @@
       return yuru(o, [m], true);
     });
 
-  tanimla('tut', 'Eşyayı (ya da buzdolabı tutacını) tutar. Kayarsa tekrar dener.',
-    { esya: { tur: 'metin', zorunlu: true, aciklama: 'eşya kimliği ya da "buzdolabi_tutacagi"' } },
-    async function (girdi, o) {
-      var son;
-      for (var d = 1; d <= S.DENEME_SAYISI; d++) {
-        son = await o.surucu.kavra(girdi.esya);
-        if (son.basari) return son;
-        if (!son.kaydi) return son;                         // kayma dışındaki hata: tekrar deneme
-        o.gunluk('Tutarken kaydı' + (d < S.DENEME_SAYISI ? ', tekrar deniyorum.' : '.'));
-      }
-      return son;
-    });
-
-  tanimla('birak', 'Elindeki eşyayı bulunduğu yere bırakır.', {},
-    async function (girdi, o) { return o.surucu.birak(); });
-
-  tanimla('kapakAc', 'Tuttuğu şişenin kapağını çevirerek açar. Tork yetmezse nedenini söyler.',
-    { esya: { tur: 'metin', zorunlu: true, aciklama: 'şişe kimliği' } },
-    async function (girdi, o) {
-      var son;
-      for (var d = 1; d <= S.DENEME_SAYISI; d++) {
-        son = await o.surucu.kapakCevir(girdi.esya);
-        if (son.basari) return son;
-        o.gunluk(son.neden);
-        if (!son.yeniden) return son;                       // kapak torku sınırı aşıyorsa tekrar denemek boşuna
-        if (d < S.DENEME_SAYISI) o.gunluk('Tekrar deniyorum.');
-      }
-      return son;
-    });
-
   tanimla('isik', 'Odanın ışık anahtarına basar (robot anahtarın yanında olmalı).',
     { oda: { tur: 'metin', zorunlu: true, aciklama: 'oda kimliği' }, acik: { tur: 'mantik', zorunlu: true, aciklama: 'true=aç' } },
     async function (girdi, o) {
@@ -219,27 +169,6 @@
       if (!yakin) return { basari: false, neden: 'Televizyona yetişemedi.' };
       return o.surucu.dugmeBas('tv', girdi.acik);
     });
-
-  function kapiBecerisi(ad, acik) {
-    tanimla(ad, acik ? 'Yanındaki kapıyı açar.' : 'Yanındaki kapıyı kapatır.',
-      { kapi: { tur: 'metin', zorunlu: true, aciklama: 'kapı kimliği' } },
-      async function (girdi, o) {
-        var g = o.surucu.algi();
-        var k = g.kapilar.filter(function (z) { return z.id === girdi.kapi; })[0];
-        if (!k) return { basari: false, neden: 'Böyle bir kapı yok.' };
-        var r = robotHucre(g);
-        if (r.x === k.x && r.y === k.y) return { basari: false, neden: 'Robot kapı aralığında duruyor.' };
-        if (mesafe(r, k) > 1) return { basari: false, neden: 'Kapıya yetişemedi.' };
-        if (k.acik === acik) return { basari: true };
-        return o.surucu.kapiHareketi(k.id, acik);
-      });
-  }
-  kapiBecerisi('kapiAc', true);
-  kapiBecerisi('kapiKapat', false);
-
-  tanimla('tekerlekleCek', 'Tutaçtan tutarken tekerlekle geri gidip hafif dönerek kapıyı açar (kol sadece tutar).',
-    { nesne: { tur: 'metin', zorunlu: true, aciklama: '"buzdolabi"' } },
-    async function (girdi, o) { return o.surucu.tekerlekleCek(girdi.nesne); });
 
   // ---------- Dışarıya açılan arayüz ----------
   function katalog() {

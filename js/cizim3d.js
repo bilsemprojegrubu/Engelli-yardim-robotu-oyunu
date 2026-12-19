@@ -108,11 +108,6 @@
   }
 
   // Yaprak çubuk (kapı kanadı): menteşeden (hx,hz) yöne (dx,dz) uzanır.
-  function kanatKoy(mesh, hx, hz, dx, dz, uzunluk, yy) {
-    mesh.position.set(hx + dx * uzunluk / 2, yy, hz + dz * uzunluk / 2);
-    mesh.rotation.y = -Math.atan2(dz, dx);
-  }
-
   function robotYap() {
     var g = new THREE.Group();
     var govde = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.34, 0.62, 24), new THREE.MeshLambertMaterial({ color: 0xff9f1c }));
@@ -130,9 +125,6 @@
     anten.position.set(0, 1.18, 0); g.add(anten);
     var uc = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff3b30 }));
     uc.position.set(0, 1.29, 0); g.add(uc);
-    var kol = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.07, 0.07), new THREE.MeshLambertMaterial({ color: 0x7a4a00 }));
-    kol.position.set(0.3, 0.55, 0); kol.castShadow = true; g.add(kol);
-    g.userData.kol = kol;
     return g;
   }
 
@@ -143,32 +135,6 @@
     govde.position.y = 0.45; govde.castShadow = true; g.add(govde);
     var bas = new THREE.Mesh(new THREE.SphereGeometry(0.17, 18, 14), new THREE.MeshLambertMaterial({ color: 0xffd9b3 }));
     bas.position.y = 1.0; bas.castShadow = true; g.add(bas);
-    return g;
-  }
-
-  function esyaYap(e) {
-    var renk = new THREE.Color(e.renk);
-    var mat = new THREE.MeshLambertMaterial({ color: renk });
-    var g = new THREE.Group();
-    var m;
-    if (e.tur === 'sise') {
-      m = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.3, 14), mat); m.position.y = 0.15;
-      var kapak = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.05, 12), new THREE.MeshLambertMaterial({ color: 0x222222 }));
-      kapak.position.y = 0.33; g.add(kapak); g.userData.kapak = kapak;
-    } else if (e.tur === 'buyuk') {
-      m = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.45, 0.45), mat); m.position.y = 0.3;
-      [-0.28, 0.28].forEach(function (z) {
-        var t = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.05, 18), new THREE.MeshLambertMaterial({ color: 0x222222 }));
-        t.rotation.x = Math.PI / 2; t.position.set(0, 0.2, z); t.castShadow = true; g.add(t);
-      });
-    } else if (e.id === 'ilac') {
-      m = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.1, 0.16), mat); m.position.y = 0.05;
-    } else if (e.id === 'havlu') {
-      m = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.1, 0.26), mat); m.position.y = 0.05;
-    } else {
-      m = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.05, 0.09), mat); m.position.y = 0.025;
-    }
-    m.castShadow = true; g.add(m);
     return g;
   }
 
@@ -311,13 +277,7 @@
       }
     });
 
-    // Kapılar
-    var kapiMesh = d0.kapilar.map(function (k) {
-      var m = kutu(1, 0.8, 0.1, 0x8b5a2b, 0, 0.4, 0); sahne.add(m); return m;
-    });
-    // Buzdolabı kapısı
-    var dolapKapi = kutu(1, 1.7, 0.1, 0xeef2f5, 0, 0.9, 0); sahne.add(dolapKapi);
-    var dolapTutac = kutu(0.06, 0.4, 0.06, 0x555555, 0, 1.0, 0); sahne.add(dolapTutac);
+    // Kapılar kolsuz prototipte hep açık geçit: kanat çizilmez, kapı hücresi boş kalır.
 
     // Işık anahtarları
     var anahtarMesh = {};
@@ -330,11 +290,7 @@
       sahne.add(mm); anahtarMesh[id] = mm;
     });
 
-    // Eşyalar, robot, kullanıcı
-    var esyaMesh = {};
-    Object.keys(d0.esyalar).forEach(function (id) {
-      esyaMesh[id] = esyaYap(d0.esyalar[id]); sahne.add(esyaMesh[id]);
-    });
+    // Robot, kullanıcı
     var robot = robotYap(); sahne.add(robot);
     var kullanici = kullaniciYap(); sahne.add(kullanici);
 
@@ -387,38 +343,9 @@
 
       if (tvEkran) tvEkran.material.color.set(d.aygitlar.tv.acik ? 0x8fd3ff : 0x11131a);
 
-      d.kapilar.forEach(function (k, i) {
-        var t = k.aci * Math.PI / 2, hx, hz, dx, dz;
-        if (k.duvar === 'dikey') { hx = k.x + 0.5; hz = k.y; dx = Math.sin(t); dz = Math.cos(t); }
-        else { hx = k.x; hz = k.y + 0.5; dx = Math.cos(t); dz = Math.sin(t); }
-        kanatKoy(kapiMesh[i], hx, hz, dx, dz, 1, 0.4);
-      });
-
-      var f = d.aygitlar.buzdolabi;
-      dolapKapi.visible = dolapTutac.visible = !!f;              // planda buzdolabı olmayabilir
-      if (f) {
-        var ft = f.aci * Math.PI / 180;
-        var fdx = -Math.cos(ft), fdz = Math.sin(ft);
-        kanatKoy(dolapKapi, f.mentese.x, f.mentese.y, fdx, fdz, f.kapiUzunlugu, 0.9);
-        dolapKapi.scale.x = f.kapiUzunlugu;
-        dolapTutac.position.set(f.mentese.x + fdx * f.tutacMesafesi, 1.0, f.mentese.y + fdz * f.tutacMesafesi);
-      }
 
       var u = d.kullanici; kullanici.position.set(u.x, 0, u.y);
       var r = d.robot; robot.position.set(r.x, 0, r.y); robot.rotation.y = -r.yon;
-      robot.userData.kol.position.x = r.tuttugu ? 0.42 : 0.3;
-      robot.userData.kol.scale.x = r.tuttugu ? 1.5 : 1;
-
-      Object.keys(esyaMesh).forEach(function (id) {
-        var e = d.esyalar[id], mesh = esyaMesh[id];
-        if (e.tasinan) {
-          mesh.position.set(r.x + Math.cos(r.yon) * 0.5, 0.6, r.y + Math.sin(r.yon) * 0.5);
-        } else {
-          mesh.position.set(e.x + 0.5, mobilyaYuksekligi(d, e.x, e.y), e.y + 0.5);
-        }
-        if (mesh.userData.kapak) mesh.userData.kapak.visible = !e.kapakAcik;
-      });
-
       if (gozde) {
         // Kamera robotun kafasında, baktığı yöne (r.yon) bakar; kafanın içine girmesin diye biraz önde.
         var cx = Math.cos(r.yon), sz = Math.sin(r.yon);

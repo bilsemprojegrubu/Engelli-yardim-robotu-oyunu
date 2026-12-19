@@ -38,24 +38,19 @@ Sonra tarayıcıda `http://localhost:8000` adresini aç.
 
 ## Nasıl oynanır
 
-Ev 4 odalıdır: **salon, mutfak, yatak odası, banyo**. Kapılar açık ya da kapalıdır; robot kapalı kapıyı kendisi açar.
+Ev 4 odalıdır: **salon, mutfak, yatak odası, banyo**. Kapılar hep açık geçittir (prototip robotun kolu olmadığı için kapı açıp kapatma yok).
 Mavi daire sensin (haritada boş bir yere tıklayarak yerini değiştirebilirsin), turuncu daire robot.
 
 Komutu yazabilir ya da **🎤 Sesle söyle** düğmesine basıp söyleyebilirsin. Örnekler:
 
 | Komut | Ne olur |
 |---|---|
-| `mutfaktan su getir` | Su şişesini tutup sana getirir (kapak sıkı kalır) |
-| `şişeyi açıp getir` | Kapağı açar, sonra getirir |
 | `ışığı kapatır mısın` | Bulunduğun odanın ışığını kapatır |
 | `tv yi aç` | Televizyonun yanına gidip açar |
-| `havluyu getir ve banyonun ışığını kapat` | İki iş: "ve" ile bağlanır |
-| `kapıyı kapat`, `banyo kapısını aç` | Kapıyı kapatır / açar |
-| `tekerlekli sandalyeyi getir` | Sandalyeyi sana getirir |
 | `beni salona götür` | Yanına gelir, seni salona götürür |
-| `beni küvete götür`, `beni masaya götür`, `kumandaya git` | Evdeki **her mobilyayı ve eşyayı** tanır (liste `js/dunya.js` içindeki `MOBILYALAR`'dan gelir); o şeyin yanına gider ya da seni götürür |
+| `beni küvete götür`, `beni masaya götür`, `küvete git` | Evdeki **her mobilyayı** tanır (liste `js/dunya.js` içindeki `MOBILYALAR`'dan gelir); o şeyin yanına gider ya da seni götürür |
 | `kalem getir`, `bahçeye git` | Tanımadığı şeyi söyler ve bildiklerini sıralar |
-| `buzdolabını aç` | Tutacı tutar, **tekerlekle geri giderek** kapıyı açar |
+| `su getir`, `kumandayı getir`, `şişeyi aç`, `buzdolabını aç`, `kapıyı aç`, `sandalyeyi getir` | **Artık yok:** prototip robotun kolu yok, "bu robot kol gerektiren işleri yapamıyor" der. Tam robotta ileride eklenecek |
 | `mutfağa git`, `bana gel` | Robotu gönderir / çağırır |
 | `tüm ışıkları kapat` | Bütün odaların ışığını kapatır |
 
@@ -64,36 +59,15 @@ tekrar basılana kadar komut almaz. Acil durdurma bir beceri hatası sayılmaz; 
 
 **Ayarlar:**
 
-- **Robotun kavrama torku (N·m):** robotun uygulayabileceği en büyük tork. Kapak torku bundan büyükse kapak
-  **açılmaz** ve nedeni günlükte yazar.
-- **Tutma / ölçüm hatası (%):** robot kapak torkunu bu kadar yanlış ölçebilir ve eşyayı tutarken kaydırabilir.
 - **Oyun hızı:** animasyon hızı.
 
 **Başarı kaydı ve grafik:** her görevden sonra kayıt tutulur. "Gelişim grafiği", görev sayısına göre *toplam*
 (birikimli) başarı oranını gösterir. Kayıtlar tarayıcıda saklanır; Supabase ayarlıysa ayrıca takım kaydına gider.
 
-### Kapak torku nasıl modellendi?
-
-1. Her şişenin gerçek kapak torku `KAPAK_TORKU_MIN_NM` ile `KAPAK_TORKU_MAX_NM` (2,2–4,2 N·m) arasında rastgele seçilir.
-2. Robot torku **ölçer**; ölçümde "hata yüzdesi" kadar sapma olur.
-3. Robot, ölçtüğünün `TORK_EMNIYET_PAYI` katını uygulamaya çalışır ama **kavrama torkunu aşamaz**.
-4. Gerçek tork kavrama torkundan büyükse kapak açılmaz (tekrar denemek boşuna, bir kez dener).
-   Gerçek tork sınırın altında ama ölçüm düşük çıktığı için tork yetmediyse, bir kez daha dener.
-5. Şişe sana teslim edilince kapak yeniden sıkılır ve yeni rastgele tork gelir (oyun kuralı; tekrar tekrar denemek için).
-   Teslim edilmeyen (başarısız) görevde tork aynı kalır. "Evi sıfırla" yeni tork seçer.
-
-### Buzdolabı kapısı
-
-Robot buzdolabının önüne gider, **kolu sadece tutaçı tutar**. Kapıyı açan şey **tekerleklerdir**: robot geri gider.
-Kapı menteşe etrafında yay çizdiği için robot düz geri gidemez; geri giderken hafifçe döner (kapı açısının
-`BUZDOLABI_DONUS_ORANI` katı kadar). Robotun çekebileceği kuvvet (`sürtünme × en hafif kütle × g`),
-buzdolabı çekme kuvvetinden (30 N varsayımı) küçükse tekerlekler kayar ve kapı açılmaz. Kapının açılacağı
-alanda engel varsa da açılmaz; nedeni günlükte yazar.
-
 ## Nasıl çalışıyor (mimari)
 
 ```
- "havluyu getir ve banyonun ışığını kapat"
+ "beni yatak odasına götür ve tv yi aç"
           │
  ┌────────▼─────────┐
  │ 1. ANLAYICI      │  js/anlayici.js    Türkçe metin -> görev listesi (kural tabanlı)
@@ -102,8 +76,8 @@ alanda engel varsa da açılmaz; nedeni günlükte yazar.
  │ 2. PLANLAYICI    │  js/planlayici.js  görev -> beceri adımları (donanımdan bağımsız)
  └────────┬─────────┘
  ┌────────▼─────────┐
- │ 3. BECERİLER     │  js/beceriler.js   git, tut, birak, kapakAc, isik, tv, kapiAc, kapiKapat,
- └────────┬─────────┘                    tekerlekleCek, eslikEt  (ad + girdi şeması)
+ │ 3. BECERİLER     │  js/beceriler.js   git, eslikEt, isik, tv  (ad + girdi şeması)
+ └────────┬─────────┘
  ┌────────▼─────────┐
  │ SÜRÜCÜ ARAYÜZÜ   │  js/surucu_sim.js  şimdi: simülasyon.  Sonra: gerçek robot.
  └──────────────────┘
@@ -114,12 +88,12 @@ alanda engel varsa da açılmaz; nedeni günlükte yazar.
 | Dosya | Görevi |
 |---|---|
 | `js/sabitler.js` | **Tüm varsayımlar ve sabitler tek yerde**, adı ve açıklamasıyla |
-| `js/dunya.js` | Ev, odalar, kapılar, eşyalar, cihazlar (veri) |
+| `js/dunya.js` | Ev, odalar, açık geçitler, mobilyalar, cihazlar (veri) |
 | `js/yolbul.js` | Izgarada BFS ile yol bulma |
 | `js/anlayici.js` | Katman 1: Türkçe komutu anlama |
 | `js/planlayici.js` | Katman 2: planı adımlara bölme |
 | `js/beceriler.js` | Katman 3: beceriler + sürücü arayüzü tanımı |
-| `js/surucu_sim.js` | Beceri arayüzünün simülasyon gerçeklemesi (tork, kayma, çekiş fiziği) |
+| `js/surucu_sim.js` | Beceri arayüzünün simülasyon gerçeklemesi (yürüme, düğmeye basma) |
 | `js/yurutucu.js` | Katmanları birbirine bağlar |
 | `js/depo.js` | Tarayıcı kaydı (oyuncu kodu, ayarlar, görev kayıtları) |
 | `js/takim.js` | Supabase ile takım kaydı (fetch) |
@@ -148,23 +122,16 @@ Eksik bir kalıp bulursan: `tests/komut_testi.js` içine cümleyi ekle, testin k
 
    | Metot | Ne yapar |
    |---|---|
-   | `algi()` | Dünyanın gözlemini ver (robot konumu, eşyalar, kapılar, aygıtlar). Gerçek robotta harita + algılayıcılar. |
-   | `kavramaTorkuSiniri()` | Kavrayıcının en büyük torku (N·m) |
+   | `algi()` | Dünyanın gözlemini ver (robot konumu, mobilyalar, aygıtlar). Gerçek robotta harita + algılayıcılar. |
    | `ilerle(x, y, {eslik})` | Yan hücreye bir adım (ya da gezinti yığınına hedef ver) |
-   | `kavra(nesneId)` | Tutacı kapat; kayarsa `{basari:false, kaydi:true}` |
-   | `birak()` | Elindekini bırak |
-   | `kapakCevir(esyaId)` | Bileği çevirip kapağı aç; başarısızsa `{neden, yeniden}` |
-   | `kapiHareketi(kapiId, acik)` | Kapıyı aç / kapat |
    | `dugmeBas(hedef, acik)` | `'tv'` ya da `'isik:<oda>'` |
-   | `tekerlekleCek(nesne)` | Tutaçtan tutup tekerlekle geri giderek aç |
 
 2. Her metot bir `Promise` döndürür: `{basari: true}` ya da `{basari: false, neden: '...'}`.
    Acil durdurmada `acilDurdurma: true` işaretli bir `Error` fırlat.
 3. `Beceriler.surucuDogrula(surucu)` eksik metotları listeler.
 4. `oyun.js` içinde `SimSurucu` yerine yeni sürücüyü ver. Anlayıcı, planlayıcı ve beceriler **değişmez**.
 
-Simülasyondaki "fizik" (tork ölçüm hatası, tutma kayması, çekiş) gerçek robotta zaten donanımdan gelir;
-o sayıları gerçek ölçümle `js/sabitler.js`'e yazarsın.
+Kol, tutaç, tork ve kapı/buzdolabı metotları prototipten çıkarıldı. Tam robot için ileride yeniden eklenecek.
 
 ## Varsayımlar
 
@@ -173,13 +140,7 @@ Bunlar **gerçek ölçümle değişecek** ve kodda **tek yerde** (`js/sabitler.j
 
 | Sabit | Değer | Açıklama |
 |---|---|---|
-| `KAPAK_TORKU_MIN_NM` / `MAX_NM` | 2,2 – 4,2 N·m | Şişe kapak torku bu aralıkta rastgele |
-| `BUZDOLABI_CEKME_KUVVETI_N` | 30 N | Buzdolabı kapısını açmak için çekme kuvveti |
-| `ROBOT_KUTLESI_MIN_KG` / `MAX_KG` | 20 – 30 kg | Robot kütlesi belli değil; en kötü durum (20 kg) kullanılır |
-
-Bizim koyduğumuz **modelleme basitleştirmeleri** (bunlar da `sabitler.js`'te): `TEKER_SURTUNME_KATSAYISI` (0,5),
-`TORK_EMNIYET_PAYI` (1,1), `TUTMA_KAYMA_CARPANI` (0,5), `DENEME_SAYISI` (2), `BUZDOLABI_ACMA_ACISI_DERECE` (75°),
-`BUZDOLABI_DONUS_ORANI` (0,3). Bunlar ölçüm değil, makul tahmindir.
+Kol/tork/çekiş gibi kol işlerine ait varsayımlar prototipten çıkarıldı. Kalan sayılar `sabitler.js`'tedir.
 
 ## Supabase kurulumu
 
@@ -241,10 +202,10 @@ ve güvenlidir, çünkü yetkiyi RLS sınırlar (bkz. Supabase kurulumu).
 Tarayıcı ve npm gerekmez, sadece Node.js:
 
 ```bash
-node tests/komut_testi.js     # 60+ Türkçe cümle: komut anlama
-node tests/senaryo_testi.js   # uçtan uca: kapak torku, buzdolabı yayı, acil durdurma, 300 rastgele komut
+node tests/komut_testi.js     # 36 Türkçe cümle: komut anlama
+node tests/senaryo_testi.js   # uçtan uca: götürme, ışık/tv, acil durdurma, 300 rastgele komut
 node tests/ogrenme_testi.js   # pekiştirmeli öğrenme: robot gerçekten öğreniyor mu?
-node tests/beceri_testi.js    # beceriler: kapak açma, eşya itme (güç/devrilme sınırı)
+node tests/plan_testi.js      # ev planı editörü
 node tests/takim_testi.js     # Supabase modülü (sahte fetch) + gizli anahtar kontrolü
 ```
 
@@ -265,9 +226,8 @@ node tests/takim_testi.js     # Supabase modülü (sahte fetch) + gizli anahtar 
 
 - Komut anlama kural tabanlıdır; çok serbest ya da çok karmaşık cümleleri anlamaz (anlamadığında söyler).
 - Ses tanıma tarayıcının servisine bağlıdır: internet ister, Firefox'ta yoktur. Çalışmazsa nedeni yazılır, yazıyla devam edilir.
-- Buzdolabını yalnızca **açabilir**; kapatmayı bilmez. Buzdolabının içinden eşya almaz.
-- Robot bir seferde tek eşya taşır. Kullanıcı ve robot ızgarada birbirine engel olmaz.
-- Fizik basittir (kayma olasılığı, tork ölçümü, çekiş kuvveti); gerçek robotun dinamiğini yansıtmaz.
+- Prototip robotun kolu yok: eşya getirme, kapak/kapı/buzdolabı açma, eşya ve sandalye itme **çıkarıldı**; tam robot için ileride eklenecek.
+- Kullanıcı ve robot ızgarada birbirine engel olmaz. Fizik basittir; gerçek robotun dinamiğini yansıtmaz.
 - Supabase bağlantısı gerçek bir projeyle henüz denenmedi; sahte sunucu testleri vardır.
 
 ## 3D görünüm
@@ -288,19 +248,13 @@ Robotun karar veren kısmı **kural değil, küçük ve hafızalı bir sinir ağ
 - **Süpürge gibi tarama:** robot evi başta bilmez; kendi haritasını çıkarır, mobilyaların ve odaların yerini öğrenir. Her bölümde harita sıfırdan başlar. Tarama ancak robotun ulaşabildiği her kare görülünce "başardı" sayılır (köşe arasından görülen ulaşılmaz kareler sayılmaz).
 - **Canlı denetim:** gerçek ev, robotun kafasındaki harita, karar olasılıkları, hafıza hücreleri ve ileri-geri sayacı adım adım izlenir. Ödül/ceza tablosu sayfada koddaki sayılarla gösterilir.
 
-### Beceriler ve görev zincirleri (`js/beceri.js`)
+### Kol becerileri (çıkarıldı)
 
-Yol bulma beyninden ayrı, her becerinin kendi küçük, hafızalı beyni var; robot gizli değerleri (kapağın sıkılığı, eşyanın ağırlığı, zemin) bilmez, sensörlerinden anlar:
-
-- **Kapak açma:** bir el şişeyi tutar, öbürü kayışla kapağı çevirir. Az sıkarsa şişe elinde döner, çok sıkarsa ezilir. Kapak robotun gücünü aşıyorsa önce dener, sonra "açamıyorum" der. (Hazır beyin, görülmemiş 1.000 şişe: açılabilirde %98,4 açtı, açılamazda %99,5 doğru "açamıyorum", kaza %0,3.)
-- **Eşya itme (güç ve devrilme sınırı):** kuvveti yavaş yavaş artırır; eşya ağırsa, tekerlek kayıyorsa ya da eğim devrilmeye yaklaşıyorsa "yapamam" der. (Hazır beyin: itilebilirde %97,1, ağırda %99,8 doğru red, devrilme %0,1.)
-- **Görev zincirleri:** "Kumandayı getir", "Şişeyi aç ve getir", "Eşyayı it" — yol bulma beyni + beceri beyinleri birlikte; robot evi hatırladığı için ikinci yolculuk kısalır.
-- Ödül açığı dersleri: robot önce "hiç denemeden yapamam" demeyi öğrendi; denemeden reddetmek cezalı yapıldı. Öğrenmeyi kolaylaştırmak için "öğretmen ipucu" (potansiyel tabanlı ödül şekillendirme) kullanıldı; gizli değerleri simülasyon bilir, robot görmez.
-- Sayılar varsayımdır (kapak 2,2–4,2 N·m, robot 20–30 kg, kayış en çok 5 N·m vb.); gerçek ölçümle değişecek.
+Kapak açma, eşya itme ve görev zincirleri (`js/beceri.js`) prototip robotun kolu olmadığı için kaldırıldı; tam robot aşamasında yeniden yazılacak. Hazır beyin yalnızca hedefe gitme ve ev tarama içindir.
 
 Ölçüm (hazır beyin, eğitimde görülmeyen 100 bölüm): hedefe gitme %100, tarama kapsamı %97,9, ileri-geri bölüm başına 0,54, takılıp durma %0; 1.700 ek denemede hiç yerinde dönüp durmadı; kayma+gürültüde hedefe gitme %100, tarama %97,9. Eğitimsiz beyinde ileri-geri bölüm başına ~14–58.
 
-Dürüst sınırlar: girdilerin bir kısmı robotun kendi haritasından çıkan yön ipuçlarıdır (algı katmanı). Simülasyon basit bir ızgaradır; ödül sayıları ve ölçüler varsayımdır. Buzdolabı açma, tekerlekli sandalye itme ve ayağa kalkarken destek görevleri sırada; gerçek robota aktarım ayrıca gerçek testle doğrulanmalıdır.
+Dürüst sınırlar: girdilerin bir kısmı robotun kendi haritasından çıkan yön ipuçlarıdır (algı katmanı). Simülasyon basit bir ızgaradır; ödül sayıları ve ölçüler varsayımdır. Gerçek robota aktarım ayrıca gerçek testle doğrulanmalıdır.
 
 ## Ev planı editörü (`plan.html`)
 

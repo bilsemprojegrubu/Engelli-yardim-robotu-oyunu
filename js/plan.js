@@ -292,50 +292,14 @@
       var a = k.duvar === 'dikey' ? odaOf(k.x - 1, k.y) : odaOf(k.x, k.y - 1);
       var b = k.duvar === 'dikey' ? odaOf(k.x + 1, k.y) : odaOf(k.x, k.y + 1);
       a = a || b || odaSirasi[0]; b = b || a;
-      var acik = rastgele() < 0.5;
-      return { id: 'kapi_' + (n + 1), x: k.x, y: k.y, duvar: k.duvar, odalar: [a, b], acik: acik, aci: acik ? 1 : 0 };
+      // Kapılar hep açık geçit (robotun kolu yok, kapı açıp kapatamaz)
+      return { id: 'kapi_' + (n + 1), x: k.x, y: k.y, duvar: k.duvar, odalar: [a, b], acik: true, aci: 1 };
     });
 
-    // Aygıtlar
-    var aygitlar = { tv: { id: 'tv', ad: 'Televizyon', acik: false }, buzdolabi: null };
-    var bd = mobilyalar.filter(function (m) { return m.id === 'buzdolabi'; })[0];
-    if (!bd) uy.push('Planda buzdolabı yok; "buzdolabını aç" komutları çalışmaz.');
-    if (bd) {
-      var on = { x: bd.x, y: bd.y + bd.h };
-      if (on.y < H && !engel[on.y][on.x]) {
-        aygitlar.buzdolabi = {
-          id: 'buzdolabi', ad: 'Buzdolabı', x: bd.x, y: bd.y, w: bd.w, onHucre: on,
-          mentese: { x: bd.x + bd.w, y: bd.y + bd.h }, kapiUzunlugu: bd.w, tutacMesafesi: 1.5, aci: 0, acik: false
-        };
-      } else uy.push('Buzdolabının ALT tarafında boş hücre yok. Kapısı alt taraftan açıldığı için buzdolabı kapısı açılamaz; alt tarafını boş bırak.');
-    }
-
-    // Eşyalar: ilgili odada, ulaşılabilir boş hücrelere
+    // Aygıtlar: sadece televizyon (buzdolabı artık sadece sabit mobilya)
+    var aygitlar = { tv: { id: 'tv', ad: 'Televizyon', acik: false } };
     var dolu = {};
-    function bosHucre(odaId) {
-      var o = odalar[odaId], cx = (o.x0 + o.x1) / 2, cy = (o.y0 + o.y1) / 2;
-      var aday = o.hucreler.filter(function (c) { return erisim[c[1]][c[0]] && !dolu[c[0] + ',' + c[1]]; });
-      aday.sort(function (a, b) { return (Math.abs(a[0] - cx) + Math.abs(a[1] - cy)) - (Math.abs(b[0] - cx) + Math.abs(b[1] - cy)); });
-      var c = aday[0];
-      if (!c) {
-        for (var yy = 0; yy < H && !c; yy++) for (var xx = 0; xx < W; xx++)
-          if (erisim[yy][xx] && !dolu[xx + ',' + yy]) { c = [xx, yy]; break; }
-      }
-      if (!c) throw new Error('Eşyaları koyacak ulaşılabilir boş yer yok.');
-      dolu[c[0] + ',' + c[1]] = true; return { x: c[0], y: c[1] };
-    }
     dolu[robot.x + ',' + robot.y] = true;
-    var ey = function (id, ad, kisa, tur, oda, ekstra) {
-      var c = bosHucre(oda);
-      return Object.assign({ id: id, ad: ad, kisa: kisa, tur: tur, x: c.x, y: c.y, tasinan: false }, ekstra);
-    };
-    var esyalar = {
-      su:       ey('su', 'Su şişesi', 'Su', 'sise', 'mutfak', { kapakTorku: Dunya.yeniKapakTorku(rastgele), kapakAcik: false, renk: '#4aa3df' }),
-      kumanda:  ey('kumanda', 'Kumanda', 'Ku', 'esya', 'salon', { renk: '#444' }),
-      ilac:     ey('ilac', 'İlaç kutusu', 'İl', 'esya', 'yatak', { renk: '#d9534f' }),
-      havlu:    ey('havlu', 'Havlu', 'Ha', 'esya', 'banyo', { renk: '#e8a33d' }),
-      sandalye: ey('sandalye', 'Tekerlekli sandalye', 'Sa', 'buyuk', 'yatak', { renk: '#6c757d' })
-    };
 
     // Sahip: robotun odasında, en az 2 hücre uzakta, en yakın ulaşılabilir hücre
     var sahip = null, enS = Infinity, rOda = odaHaritasi[robot.y][robot.x];
@@ -350,8 +314,8 @@
 
     var d = {
       plan: true, planAdi: p.ad, genislik: W, yukseklik: H,
-      odalar: odalar, kapilar: kapilar, mobilyalar: mobilyalar, esyalar: esyalar, aygitlar: aygitlar,
-      robot: { x: robot.x + 0.5, y: robot.y + 0.5, yon: 0, tuttugu: null }, kullanici: sahip,
+      odalar: odalar, kapilar: kapilar, mobilyalar: mobilyalar, aygitlar: aygitlar,
+      robot: { x: robot.x + 0.5, y: robot.y + 0.5, yon: 0 }, kullanici: sahip,
       engel: engel, odaHaritasi: odaHaritasi, planUyarilari: uy
     };
     return d;

@@ -256,11 +256,8 @@
     dunyayiKur();
     $('oyuncuKodu').textContent = kod;
 
-    ayarKur('ayarTork', 'ayarTorkDeger', 'kavramaTorku', function (n) { return virgul(n, 1); });
-    ayarKur('ayarHata', 'ayarHataDeger', 'hataYuzdesi', function (n) { return String(Math.round(n)); });
     ayarKur('ayarHiz', 'ayarHizDeger', 'hiz', function (n) { return virgul(n, 1); });
-    $('torkNot').textContent = 'Şişe kapağını açmak için gereken tork ' + virgul(S.KAPAK_TORKU_MIN_NM, 1) + '–' +
-      virgul(S.KAPAK_TORKU_MAX_NM, 1) + ' N·m arasında rastgele. Kavrama torku kapak torkundan küçükse kapak açılmaz.';
+
 
     var tikla = function (x, y) {
       if (mesgul || acilDurdu) return;
@@ -294,7 +291,7 @@
       if (mesgul) return;
       dunyayiKur();
       $('planListesi').innerHTML = '<li class="bos">Henüz plan yok.</li>';
-      gunluk('Ev sıfırlandı: kapılar rastgele, şişenin kapak torku yeniden seçildi.', 'bilgi');
+      gunluk('Ev sıfırlandı.', 'bilgi');
     });
     $('kayitSilBtn').addEventListener('click', function () {
       if (window.confirm('Bu tarayıcıdaki görev kayıtları silinsin mi? (Takım kaydındaki satırlar silinmez.)')) {
@@ -306,9 +303,8 @@
     });
 
     // Örnek komutlar
-    ['mutfaktan su getir', 'şişeyi açıp getir', 'havluyu getir ve banyonun ışığını kapat', 'tv yi aç',
-      'ışığı kapatır mısın', 'kapıyı kapat', 'tekerlekli sandalyeyi getir', 'beni yatak odasına götür',
-      'buzdolabını aç'].forEach(function (m) {
+    ['mutfağa git', 'salona git ve tv yi aç', 'banyonun ışığını kapat', 'tv yi aç',
+      'ışığı kapatır mısın', 'yanıma gel', 'beni yatak odasına götür', 'buzdolabına git'].forEach(function (m) {
       var b = document.createElement('button');
       b.type = 'button'; b.textContent = m;
       b.addEventListener('click', function () { komutVer(m); });
@@ -319,18 +315,7 @@
     var sesEngel = Ses.engel();
     if (sesEngel) { $('sesDurum').textContent = sesEngel; $('sesDurum').className = 'ses-durum hata'; }
 
-    // Varsayımlar tablosu
-    var tablo = $('varsayimTablo');
-    tablo.innerHTML = '<tr><th>Ad</th><th>Değer</th><th>Açıklama</th></tr>';
-    S.LISTE.forEach(function (s) {
-      var tr = document.createElement('tr');
-      [s.ad, s.deger + (s.birim ? ' ' + s.birim : ''), s.aciklama + (s.varsayim ? '' : '')].forEach(function (t, i) {
-        var td = document.createElement(i === 0 ? 'th' : 'td'); td.textContent = t; tr.appendChild(td);
-      });
-      tablo.appendChild(tr);
-    });
-
-    // Beceri arayüzü listesi
+    // Beceri arayüzü listesi (gerçek robota bağlanacak katman)
     Beceriler.katalog().forEach(function (b) {
       var li = document.createElement('li');
       var c = document.createElement('code');

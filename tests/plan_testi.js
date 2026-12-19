@@ -11,11 +11,11 @@ var Hazir = require('../js/hazir_beyin.js');
 var testler = [];
 function test(ad, f) { testler.push([ad, f]); }
 
-test('örnek ev kurulur: 4 oda, buzdolabı ve tv var', function () {
+test('örnek ev kurulur: 4 oda, tv var', function () {
   var d = Dunya.kur(null, Plan.ornekEv());
   assert.strictEqual(d.genislik, 17); assert.strictEqual(d.yukseklik, 13);
   ['salon', 'mutfak', 'yatak', 'banyo'].forEach(function (id) { assert.ok(d.odalar[id] && !d.odalar[id].takma, id); });
-  assert.ok(d.aygitlar.buzdolabi && d.aygitlar.tv);
+  assert.ok(d.aygitlar.tv && !d.aygitlar.buzdolabi);
   assert.strictEqual(d.kapilar.length, 4);
 });
 test('kapı yönü komşu duvardan bulunur', function () {
@@ -25,18 +25,11 @@ test('kapı yönü komşu duvardan bulunur', function () {
   var k2 = d.kapilar.filter(function (q) { return q.x === 3 && q.y === 6; })[0];
   assert.strictEqual(k2.duvar, 'yatay');
 });
-test('robot, sahip ve eşyalar ulaşılabilir hücrelerde; duvara konmaz', function () {
+test('robot ve sahip ulaşılabilir hücrelerde; duvara konmaz', function () {
   for (var i = 0; i < 20; i++) {
     var d = Dunya.kur(function () { return Math.random(); }, Plan.ornekEv());
     assert.ok(!d.engel[Math.floor(d.robot.y)][Math.floor(d.robot.x)]);
-    Object.keys(d.esyalar).forEach(function (k) { assert.ok(!d.engel[d.esyalar[k].y][d.esyalar[k].x], k); });
   }
-});
-test('buzdolabı yoksa aygıt null ve uyarı verir (hata yok)', function () {
-  var p = Plan.ornekEv(); p.esyalar = p.esyalar.filter(function (e) { return e.tur !== 'buzdolabi'; });
-  var d = Dunya.kur(null, p);
-  assert.strictEqual(d.aygitlar.buzdolabi, null);
-  assert.ok(d.planUyarilari.some(function (u) { return /buzdolab/i.test(u); }));
 });
 test('eksik standart oda için yedek oda eklenir ve uyarı verilir', function () {
   var p = Plan.ornekEv(); p.hedefler = p.hedefler.filter(function (h) { return h.ad !== 'Banyo'; });
