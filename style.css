@@ -102,3 +102,22 @@ details.kart summary { cursor: pointer; font-weight: 700; }
 .gorunum[aria-pressed="true"] { background: #ff9f1c; color: #3a2400; font-weight: 700; border-color: #c97a00; }
 #sahne3d { display: block; border-radius: 8px; cursor: grab; touch-action: none; }
 #sahne[hidden], #sahne3d[hidden], .gorunum[hidden] { display: none; }
+
+/* Otonom robot paneli */
+.btn-sira { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+.btn-sira button { flex: 1 1 auto; }
+.alt-baslik { margin: 10px 0 4px; font-size: .95rem; }
+.liste { margin: 0; padding-left: 18px; font-size: .9rem; max-height: 140px; overflow: auto; }
+#oBolgeler label { display: inline-block; margin-right: 10px; font-weight: 500; }
+.renk-nokta { display: inline-block; width: 12px; height: 12px; border-radius: 3px; border: 1px solid rgba(0,0,0,.3); vertical-align: -1px; }
+
+/* Kod alanı ve sohbet */
+.kod { width: 100%; box-sizing: border-box; font-family: ui-monospace, Consolas, monospace; font-size: .85rem; line-height: 1.4; tab-size: 2; border-radius: 8px; padding: 8px; }
+.kod-gunluk { margin: 6px 0 0; max-height: 110px; overflow: auto; font-size: .8rem; background: rgba(0,0,0,.06); border-radius: 6px; padding: 6px; white-space: pre-wrap; }
+.kod-gunluk:empty { display: none; }
+.sohbet { max-height: 200px; overflow: auto; margin-bottom: 6px; }
+.sohbet p { margin: 4px 0; padding: 6px 10px; border-radius: 10px; font-size: .9rem; }
+.sohbet-ben { background: #dbeafe; margin-left: 24px !important; }
+.sohbet-asistan { background: rgba(0,0,0,.07); margin-right: 24px !important; }
+#sohbetForm { display: flex; gap: 6px; }
+#sohbetForm input { flex: 1; }

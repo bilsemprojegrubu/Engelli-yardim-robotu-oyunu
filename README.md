@@ -261,3 +261,13 @@ Dürüst sınırlar: girdilerin bir kısmı robotun kendi haritasından çıkan 
 Kendi evinin planını yukarıdan çiz: duvar, kapı, eşya (buzdolabı, masa, koltuk, yatak, dolap, TV, genel engel), isimli hedef noktalar ve robot başlangıcı. 1 kare = 50 cm. Plan tarayıcıya kaydedilir, JSON olarak indirilip yüklenebilir.
 Çizilen plan `js/plan.js` ile ızgara dünyasına çevrilir. Oyunda (Ayarlar → Ev) ve eğitim laboratuvarında (Ev eğitim ortamı) "Gerçek evim (plan)" seçilir; hazır evler yanında durur. Test: `node tests/plan_testi.js`.
 Sınırlama: sesli/yazılı komutlar Salon, Mutfak, Yatak odası ve Banyo adlarını tanır; başka adlı odalar şimdilik sadece planda görünür.
+
+## Otonom robot, kod alanı, atölye ve asistan
+
+- **Otonom robot (`otonom.js`, `gorus.js`, `hafiza.js`):** Robot eşyanın yerini bilmez. Kamera benzeri ışınlarla renk + desen görür, kendi haritasını (hafıza) çıkarır, A* ile gider. Eşya taşınırsa eski yere gitmez, yeniden arar. "Evi tara" tüm evi ya da seçilen odaları gezer. Simülasyonda ESP32-CAM benzeri düşük çözünürlüklü bir görüş varsayılmıştır; HC-SR04 tek başına renk/şekil göremez.
+- **Eşya kataloğu (`katalog.js`):** 21 tür, her birinin boyut, ağırlık, renk ve desen değerleri görünür; plan editöründe ince ayar yapılır.
+- **Kod alanı (`kod_alani.js`):** `setup()` / `loop()` yazılır, `mesafeOku(0|1|2)` ve `setMotors(sol, sag)` çağrılır. Arduino C++ yazımı JavaScript'e çevrilir. `delay()` robotu durdurmaz, `loop()`'u geciktirir.
+- **Robot atölyesi (`atolye.html`):** plaka, tekerlek, sensör ve pin ipuçları; cümleyle tasarım yapan kural tabanlı asistan (`asistanSor`).
+- **Sohbet (`sohbet.js`):** `asistanSor(metin)` şimdilik hazır yanıt verir; gerçek yapay zekaya bağlanacak yer burasıdır.
+- **Bebek beyin:** Hazır beyin yok; eğitim sıfırdan başlar.
+- **Bilinen sınırlar:** Atölyede tasarlanan ölçüler simülasyon robotuna henüz otomatik uygulanmıyor (oyun sabit robot yarıçapıyla çalışır). Eşyanın rengi değiştirilirse robot yanlış tanıyabilir. Kod alanındaki örnek, dar kapı köşelerinde sıkışabilir.

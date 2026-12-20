@@ -47,7 +47,10 @@
     { id: 'lavabo',   ad: 'Lavabo',    x: 10, y: 12, w: 2, h: 1, renk: '#cfe3ee' },
     { id: 'klozet',   ad: 'Klozet',    x: 9,  y: 12, w: 1, h: 1, renk: '#e8eef2' },
     { id: 'kuvet',    ad: 'Küvet',     x: 14, y: 11, w: 3, h: 2, renk: '#cfe3ee' },
-    { id: 'havluluk', ad: 'Havluluk',  x: 16, y: 8,  w: 1, h: 1, renk: '#a8b5bd' }
+    { id: 'havluluk', ad: 'Havluluk',  x: 16, y: 8,  w: 1, h: 1, renk: '#a8b5bd' },
+    { id: 'camasir',  ad: 'Çamaşır makinesi', x: 12, y: 8, w: 1, h: 1, renk: '#f4f4f4' },
+    { id: 'calisma',  ad: 'Çalışma masası', x: 5, y: 11, w: 2, h: 1, renk: '#6f4a2a' },
+    { id: 'sandalye', ad: 'Sandalye',  x: 5,  y: 10, w: 1, h: 1, renk: '#e0a45b' }
   ];
 
   /*
@@ -62,7 +65,7 @@
     }
     var d = {
       genislik: GENISLIK, yukseklik: YUKSEKLIK,
-      odalar: {}, kapilar: [], mobilyalar: MOBILYALAR.map(function (m) { return Object.assign({}, m); }),
+      odalar: {}, kapilar: [], mobilyalar: MOBILYALAR.map(function (m) { var K = kok.Katalog && kok.Katalog.TURLER[m.id]; return Object.assign({}, K ? { desen: K.desen, yuk: K.yuk } : {}, m); }),
       aygitlar: {}, robot: {}, kullanici: {}
     };
 

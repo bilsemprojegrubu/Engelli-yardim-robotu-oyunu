@@ -279,8 +279,9 @@
       if (dunya) {
         if (!fizik || fizik.d !== dunya) fizik = new RobotFizik.RobotFizik(dunya, ayarlar, Math.random);
         fizik.ayar = ayarlar;
-        var serbest = elle && !mesgul && !acilDurdu;
-        if (serbest) {
+        var serbest = (elle || (window.KodArayuz && KodArayuz.aktif())) && !mesgul && !acilDurdu;
+        if (serbest && window.KodArayuz && KodArayuz.aktif()) { KodArayuz.adim(dt, fizik); fizik.adim(dt); }
+        else if (serbest) {
           var ileri = (tuslar.w ? 1 : 0) - (tuslar.s ? 1 : 0), don = (tuslar.d ? 1 : 0) - (tuslar.a ? 1 : 0);
           fizik.setMotors(ileri * 70 + don * (ileri ? 35 : 55), ileri * 70 - don * (ileri ? 35 : 55));
           fizik.adim(dt);
@@ -312,10 +313,14 @@
       dunya.kullanici.x = x + 0.5; dunya.kullanici.y = y + 0.5;
     };
     var dunyaFn = function () { return dunya; };
-    var secenekFn = function () { return { acilDurdu: acilDurdu, isinlar: isinAcik ? sonIsinlar : null }; };
+    var secenekFn = function () {
+      var o = window.OtoArayuz ? OtoArayuz.secenek() : {};
+      return { acilDurdu: acilDurdu, isinlar: isinAcik ? sonIsinlar : null, yol: o.yol, odo: o.odo, bilgi: o.bilgi, gorus: o.gorus };
+    };
     Cizim.baslat($('sahne'), dunyaFn, secenekFn, tikla);
     var uc = window.Cizim3D ? Cizim3D.baslat($('sahneSarmal'), dunyaFn, secenekFn, tikla) : null;
     gorunumKur(uc);
+    if (window.OtoArayuz) OtoArayuz.kur({ dunya: dunyaFn, ayarlar: function () { return ayarlar; }, mesgul: function () { return mesgul; }, gunluk: gunluk, uc: function () { return uc; } });
 
     $('komutForm').addEventListener('submit', function (ev) {
       ev.preventDefault();
@@ -336,7 +341,9 @@
     }
     $('sifirlaBtn').addEventListener('click', function () {
       if (mesgul) return;
+      if (window.OtoArayuz) OtoArayuz.dur();
       dunyayiKur();
+      if (window.OtoArayuz) { OtoArayuz.bolgeleriKur(); OtoArayuz.degerTablosu(); }
       $('planListesi').innerHTML = '<li class="bos">Henüz plan yok.</li>';
       gunluk('Ev sıfırlandı.', 'bilgi');
     });

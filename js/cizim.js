@@ -9,6 +9,25 @@
   var ZEMIN_YEDEK = ['#f1ead8', '#e6eef3', '#f0e4ea', '#e8f0e0', '#efe9f5'];   // plandaki özel odalar için
   function zeminRengi(id, sira) { return ZEMIN[id] || ZEMIN_YEDEK[sira % ZEMIN_YEDEK.length]; }
 
+  // Eşyanın görünüş işareti (kameranın yakından okuduğu desen)
+  function desenCiz(c, desen, x, y, w, h) {
+    if (!desen || desen === 'yok' || desen === 'ekran') return;
+    c.save(); c.strokeStyle = 'rgba(0,0,0,0.35)'; c.fillStyle = 'rgba(0,0,0,0.25)'; c.lineWidth = 1.5;
+    var cx = x + w / 2, cy = y + h / 2, r = Math.min(w, h) * 0.28;
+    if (desen === 'daire') { c.beginPath(); c.arc(cx, cy, r, 0, 7); c.stroke(); }
+    else if (desen === 'oval') { c.beginPath(); c.ellipse(cx, cy, w * 0.3, h * 0.25, 0, 0, 7); c.stroke(); }
+    else if (desen === 'kare') { c.strokeRect(cx - r, cy - r, r * 2, r * 2); }
+    else if (desen === 'serit') { c.beginPath(); c.moveTo(x + w / 2, y + 3); c.lineTo(x + w / 2, y + h - 3); c.stroke(); }
+    else if (desen === 'raf') { for (var i = 1; i < 4; i++) { c.beginPath(); c.moveTo(x + 3, y + h * i / 4); c.lineTo(x + w - 3, y + h * i / 4); c.stroke(); } }
+    else if (desen === 'cekmece') { c.strokeRect(x + 4, y + 4, w - 8, h * 0.4); c.strokeRect(x + 4, y + h * 0.55, w - 8, h * 0.35); }
+    else if (desen === 'kapak') { c.beginPath(); c.moveTo(cx, y + 3); c.lineTo(cx, y + h - 3); c.stroke(); c.fillRect(cx - 4, cy - 2, 3, 4); c.fillRect(cx + 1, cy - 2, 3, 4); }
+    else if (desen === 'yastik') { c.strokeRect(x + 5, y + 5, Math.min(w, h) * 0.45, Math.min(w, h) * 0.3); }
+    else if (desen === 'dalga') { c.beginPath(); c.moveTo(x + 6, cy); for (var k = 0; k < 4; k++) c.quadraticCurveTo(x + 6 + (k + 0.5) * (w - 12) / 4, cy + (k % 2 ? 5 : -5), x + 6 + (k + 1) * (w - 12) / 4, cy); c.stroke(); }
+    else if (desen === 'cizgi') { c.beginPath(); c.moveTo(x + 4, cy); c.lineTo(x + w - 4, cy); c.stroke(); }
+    else if (desen === 'yaprak') { c.beginPath(); c.arc(cx, cy, r, 0, 7); c.fillStyle = 'rgba(20,80,30,0.45)'; c.fill(); }
+    c.restore();
+  }
+
   function yuvarlakDikdortgen(c, x, y, w, h, r) {
     c.beginPath();
     c.moveTo(x + r, y); c.lineTo(x + w - r, y); c.quadraticCurveTo(x + w, y, x + w, y + r);
@@ -58,6 +77,7 @@
         c.fillStyle = d.aygitlar.tv.acik ? '#8fd3ff' : '#11131a';
         c.fillRect(x + 6, y + 5, w - 12, h - 12);
       }
+      desenCiz(c, m.desen, x, y, w, h);                              // renk + desen: robot bunlarla tanır
       // Etiket altta durur; üstteki eşya rozetleriyle çakışmasın
       c.fillStyle = (m.tur || m.id) === 'tv' ? (d.aygitlar.tv.acik ? '#0b3a5a' : '#9aa3b2') : 'rgba(0,0,0,0.55)';
       c.font = '9px system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'alphabetic';
@@ -92,6 +112,20 @@
     c.fillStyle = '#4a2c00'; c.font = 'bold 11px system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
     c.fillText('R', rx, ry + 1);
 
+    // Otonom: bilinmeyen yerleri karart, A* yolunu ve odometri tahminini çiz
+    if (secenek && secenek.bilgi) {
+      c.fillStyle = 'rgba(20,24,35,0.55)';
+      secenek.bilgi.forEach(function (satir, yy) { satir.forEach(function (v, xx) { if (v === 0) c.fillRect(xx * CS, yy * CS, CS, CS); }); });
+    }
+    if (secenek && secenek.yol && secenek.yol.length) {
+      c.strokeStyle = '#7c3aed'; c.lineWidth = 3; c.setLineDash([6, 4]); c.beginPath(); c.moveTo(rx, ry);
+      secenek.yol.forEach(function (p) { c.lineTo((p.x + 0.5) * CS, (p.y + 0.5) * CS); });
+      c.stroke(); c.setLineDash([]);
+    }
+    if (secenek && secenek.odo && secenek.gorus) {
+      c.strokeStyle = '#2563eb'; c.lineWidth = 2; c.setLineDash([3, 3]);
+      c.beginPath(); c.arc(secenek.odo.x * CS, secenek.odo.y * CS, 14, 0, 6.283); c.stroke(); c.setLineDash([]);
+    }
     // HC-SR04 ışınları (koni + orta çizgi); hata varsa kırmızı
     if (secenek && secenek.isinlar) secenek.isinlar.forEach(function (s) {
       var renk = s.hata ? '255,59,48' : '0,160,90', ux = s.x * CS, uy = s.y * CS, L = s.uzunluk * CS;

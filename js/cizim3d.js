@@ -62,7 +62,28 @@
       parca(g, w - 0.06, 0.22, d - 0.06, 0xf6f4ee, 0, 0.33, 0);                   // şilte
       parca(g, w - 0.1, 0.08, d * 0.6, m.renk, 0, 0.48, d * 0.18);                // yorgan
       parca(g, w, 0.9, 0.1, 0x7a5a3a, 0, 0.45, -(d - 0.1) / 2);                   // başlık (üst kenarda, yastıkla aynı yanda)
-    } else if (tur === 'masa') {
+    } else if (tur === 'camasir' || tur === 'bulasik') {
+      parca(g, w, yy, d, m.renk, 0, yy / 2, 0);
+      var kapak = parca(g, Math.min(w, d) * 0.6, 0.02, Math.min(w, d) * 0.6, tur === 'camasir' ? 0x3c4a57 : 0x55616b, 0, yy * 0.45, d / 2 + 0.005);
+      if (kapak && kapak.rotation) kapak.rotation.x = Math.PI / 2;                  // ön yüzde koyu "kapak"
+    } else if (tur === 'ocak') {
+      parca(g, w, yy, d, m.renk, 0, yy / 2, 0);
+      [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (k) { parca(g, 0.16, 0.02, 0.16, 0x222222, k[0] * w * 0.22, yy + 0.01, k[1] * d * 0.22); });
+    } else if (tur === 'kitaplik') {
+      parca(g, w, yy, d, m.renk, 0, yy / 2, 0);
+      for (var ri = 1; ri < 5; ri++) parca(g, w + 0.01, 0.03, d + 0.01, 0xd9c7a3, 0, yy * ri / 5, 0);   // raflar
+    } else if (tur === 'sandalye') {
+      parca(g, w * 0.8, 0.05, d * 0.8, m.renk, 0, 0.45, 0);                         // oturak
+      parca(g, w * 0.8, 0.45, 0.05, koyulastir(m.renk, 0.85), 0, 0.7, -d * 0.4);   // sırtlık
+      [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (k) { parca(g, 0.05, 0.43, 0.05, koyulastir(m.renk, 0.7), k[0] * w * 0.35, 0.215, k[1] * d * 0.35); });
+    } else if (tur === 'saksi') {
+      parca(g, w * 0.5, 0.3, d * 0.5, 0xa15c38, 0, 0.15, 0);                        // saksı
+      parca(g, w * 0.8, yy - 0.3, d * 0.8, m.renk, 0, 0.3 + (yy - 0.3) / 2, 0);     // yapraklar
+    } else if (tur === 'calisma') {
+      parca(g, w, 0.07, d, m.renk, 0, yy - 0.035, 0);
+      parca(g, 0.5, yy - 0.07, d - 0.06, koyulastir(m.renk, 0.8), -(w - 0.5) / 2, (yy - 0.07) / 2, 0);   // çekmece bloğu
+      parca(g, 0.05, yy - 0.07, d - 0.06, koyulastir(m.renk, 0.7), (w - 0.05) / 2, (yy - 0.07) / 2, 0);
+    } else if (tur === 'masa' || tur === 'sehpa') {
       parca(g, w, 0.07, d, m.renk, 0, yy - 0.035, 0);                             // tabla
       [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (k) {
         parca(g, 0.07, yy - 0.07, 0.07, koyulastir(m.renk, 0.7), k[0] * (w / 2 - 0.06), (yy - 0.07) / 2, k[1] * (d / 2 - 0.06));
@@ -94,7 +115,7 @@
   function mobilyaYuksekligi(d, x, y) {
     for (var i = 0; i < d.mobilyalar.length; i++) {
       var m = d.mobilyalar[i];
-      if (x >= m.x && x < m.x + m.w && y >= m.y && y < m.y + m.h) return YUKSEKLIK[m.tur || m.id] || 0.6;
+      if (x >= m.x && x < m.x + m.w && y >= m.y && y < m.y + m.h) return m.yuk ? m.yuk / 100 : (YUKSEKLIK[m.tur || m.id] || 0.6);
     }
     return 0;
   }
@@ -270,10 +291,12 @@
     }
     var gozde = false, yuksekDuvarIstek = false;
 
-    // Mobilyalar
-    var tvEkran = null;
+    // Mobilyalar (eşya taşınınca mobilyaYenile ile baştan kurulur)
+    var tvEkran = null, mobilyaNesneleri = [];
+    function mobilyalariKur() {
+    var onceki = sahne.children.length, ekle = sahne.add.bind(sahne);
     d0.mobilyalar.forEach(function (m) {
-      var tur = m.tur || m.id, yy = YUKSEKLIK[tur] || 0.6;
+      var tur = m.tur || m.id, yy = m.yuk ? m.yuk / 100 : (YUKSEKLIK[tur] || 0.6);
       sahne.add(mobilyaYap(m, yy));
       if (tur === 'tv') {
         tvEkran = new THREE.Mesh(new THREE.PlaneGeometry(m.w - 0.3, m.h - 0.3), new THREE.MeshBasicMaterial({ color: 0x11131a }));
@@ -287,6 +310,9 @@
         sahne.add(kutu(m.w - 0.4, 0.04, m.h - 0.4, 0x9fd3ea, m.x + m.w / 2, yy + 0.02, m.y + m.h / 2)); // su
       }
     });
+    mobilyaNesneleri = sahne.children.slice(onceki);
+    }
+    mobilyalariKur();
 
     // Kapılar kolsuz prototipte hep açık geçit: kanat çizilmez, kapı hücresi boş kalır.
 
@@ -385,6 +411,10 @@
     }
     kare();
     return {
+      mobilyaYenile: function () {
+        mobilyaNesneleri.forEach(function (o) { sahne.remove(o); });
+        mobilyalariKur();
+      },
       kamerayiSifirla: function () {
         kamera.position.set(GEN / 2, 15, YUK + 7);
         if (kontrol) { kontrol.target.set(GEN / 2, 0, YUK / 2); kontrol.update(); }
