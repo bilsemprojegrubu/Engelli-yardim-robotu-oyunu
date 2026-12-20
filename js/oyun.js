@@ -16,6 +16,9 @@
   var kosuNo = 0;              // her komut yeni bir koşu; acil durdurma o anki koşuyu iptal eder
   var iptalEdilenKosu = -1;
   var calisanSoz = null;
+  var fizik = null;            // elle sürüş + sensör çekirdeği (RobotFizik)
+  var tuslar = {};             // basılı klavye tuşları
+  var elle = false, isinAcik = true, sonIsinlar = null;
 
   // ---------- Günlük ve plan ----------
   function gunluk(mesaj, tur) {
@@ -252,11 +255,55 @@
     sec(kayit);
   }
 
+  // ---------- Sensörler ve elle sürüş ----------
+  function cmMetni(cm) { return cm < 0 ? 'yok (hata)' : virgul(cm, 1) + ' cm'; }
+
+  function surusuKur() {
+    $('elleSurus').addEventListener('change', function () { elle = this.checked; if (!elle && fizik) fizik.setMotors(0, 0); });
+    $('isinGoster').addEventListener('change', function () { isinAcik = this.checked; });
+    var tusAdi = function (k) {
+      var m = { arrowup: 'w', arrowdown: 's', arrowleft: 'a', arrowright: 'd' };
+      k = k.toLowerCase(); return m[k] || k;
+    };
+    window.addEventListener('keydown', function (e) {
+      if (!elle || /^(INPUT|TEXTAREA|SELECT)$/.test((e.target || {}).tagName) && e.target.type !== 'checkbox') return;
+      var k = tusAdi(e.key);
+      if ('wasd'.indexOf(k) >= 0 && k.length === 1) { tuslar[k] = true; e.preventDefault(); }
+    });
+    window.addEventListener('keyup', function (e) { tuslar[tusAdi(e.key)] = false; });
+    window.addEventListener('blur', function () { tuslar = {}; });
+
+    var son = performance.now(), okuSayac = 0;
+    (function dongu(t) {
+      var dt = Math.min(0.1, (t - son) / 1000); son = t;
+      if (dunya) {
+        if (!fizik || fizik.d !== dunya) fizik = new RobotFizik.RobotFizik(dunya, ayarlar, Math.random);
+        fizik.ayar = ayarlar;
+        var serbest = elle && !mesgul && !acilDurdu;
+        if (serbest) {
+          var ileri = (tuslar.w ? 1 : 0) - (tuslar.s ? 1 : 0), don = (tuslar.d ? 1 : 0) - (tuslar.a ? 1 : 0);
+          fizik.setMotors(ileri * 70 + don * (ileri ? 35 : 55), ileri * 70 - don * (ileri ? 35 : 55));
+          fizik.adim(dt);
+        } else fizik.setMotors(0, 0);
+        if (okuSayac++ % 3 === 0) {                      // sensörleri her 3 karede bir oku
+          var o = fizik.hepsiniOku();
+          sonIsinlar = Sensor.isinlar(dunya, dunya.robot, o);
+          $('snOn').textContent = cmMetni(o[0]); $('snSol').textContent = cmMetni(o[1]); $('snSag').textContent = cmMetni(o[2]);
+          $('mtSol').textContent = fizik.sol; $('mtSag').textContent = fizik.sag;
+        }
+      }
+      window.requestAnimationFrame(dongu);
+    })(son);
+  }
+
   function baslat() {
     dunyayiKur();
     $('oyuncuKodu').textContent = kod;
 
     ayarKur('ayarHiz', 'ayarHizDeger', 'hiz', function (n) { return virgul(n, 1); });
+    ayarKur('ayarGurultu', 'ayarGurultuDeger', 'gurultu', function (n) { return '%' + Math.round(n * 100); });
+    ayarKur('ayarKayma', 'ayarKaymaDeger', 'kayma', function (n) { return '%' + Math.round(n * 100); });
+    surusuKur();
 
 
     var tikla = function (x, y) {
@@ -265,7 +312,7 @@
       dunya.kullanici.x = x + 0.5; dunya.kullanici.y = y + 0.5;
     };
     var dunyaFn = function () { return dunya; };
-    var secenekFn = function () { return { acilDurdu: acilDurdu }; };
+    var secenekFn = function () { return { acilDurdu: acilDurdu, isinlar: isinAcik ? sonIsinlar : null }; };
     Cizim.baslat($('sahne'), dunyaFn, secenekFn, tikla);
     var uc = window.Cizim3D ? Cizim3D.baslat($('sahneSarmal'), dunyaFn, secenekFn, tikla) : null;
     gorunumKur(uc);
