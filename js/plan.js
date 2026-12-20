@@ -21,15 +21,9 @@
   var SECIM = 'robotEviSecim';           // 'plan' ya da 'hazir'
 
   // Eşya türleri: varsayılan boyut (hücre) ve renk
-  var TURLER = {
-    buzdolabi: { ad: 'Buzdolabı', w: 2, h: 1, renk: '#dfe5ea' },
-    masa:      { ad: 'Masa',      w: 2, h: 1, renk: '#b08a63' },
-    koltuk:    { ad: 'Koltuk',    w: 3, h: 1, renk: '#9aa7c7' },
-    yatak:     { ad: 'Yatak',     w: 2, h: 2, renk: '#c9a7c9' },
-    dolap:     { ad: 'Dolap',     w: 2, h: 1, renk: '#a98f6b' },
-    tv:        { ad: 'TV',        w: 2, h: 1, renk: '#2b2f3a' },
-    engel:     { ad: 'Genel engel', w: 1, h: 1, renk: '#8a8f98' }
-  };
+  var Katalog = kok.Katalog || require('./katalog.js');
+  var TURLER = Katalog.TURLER;           // ortak eşya kataloğu (js/katalog.js)
+
 
   // Standart oda adları: sesli/yazılı komutlar bunlara bağlı
   var STANDART = [['salon', 'salon'], ['mutfak', 'mutfak'], ['yatak', 'yatak'], ['banyo', 'banyo']];
@@ -75,7 +69,9 @@
       p.esyalar.push({
         tur: tur, ad: String(e.ad || TURLER[tur].ad).slice(0, 30),
         x: sayi(e.x, 0, W - 1, 0), y: sayi(e.y, 0, H - 1, 0),
-        w: sayi(e.w, 1, 12, TURLER[tur].w), h: sayi(e.h, 1, 12, TURLER[tur].h), donus: donus
+        w: sayi(e.w, 1, 12, TURLER[tur].w), h: sayi(e.h, 1, 12, TURLER[tur].h), donus: donus,
+        renk: /^#[0-9a-f]{6}$/i.test(String(e.renk || '')) ? String(e.renk).toLowerCase() : TURLER[tur].renk,
+        yuk: sayi(e.yuk, 10, 250, TURLER[tur].yuk)
       });
     });
     (Array.isArray(ham.hedefler) ? ham.hedefler : []).slice(0, 20).forEach(function (h) {
@@ -172,7 +168,7 @@
       var id = tur;
       if ((tur === 'tv' || tur === 'buzdolabi') && !ozelKullanildi[tur]) ozelKullanildi[tur] = true;
       else { idSayac[tur] = (idSayac[tur] || 1) + 1; id = tur + '_' + idSayac[tur]; }
-      var m = { id: id, tur: tur, ad: e.ad, x: e.x, y: e.y, w: w, h: h, renk: TURLER[tur].renk };
+      var m = { id: id, tur: tur, ad: e.ad, x: e.x, y: e.y, w: w, h: h, renk: e.renk || TURLER[tur].renk, yuk: e.yuk || TURLER[tur].yuk, desen: TURLER[tur].desen };
       mobilyalar.push(m);
       for (var yy = m.y; yy < m.y + m.h; yy++) for (var xx = m.x; xx < m.x + m.w; xx++) if (!kapiGrid[yy][xx]) engel[yy][xx] = true;
     });
@@ -348,7 +344,8 @@
       esyalar: [
         { tur: 'koltuk', x: 2, y: 2, w: 3, h: 1 }, { tur: 'tv', x: 2, y: 1, w: 2, h: 1 },
         { tur: 'buzdolabi', x: 13, y: 1, w: 2, h: 1 }, { tur: 'masa', x: 10, y: 3, w: 2, h: 1 },
-        { tur: 'yatak', x: 2, y: 9, w: 2, h: 2 }, { tur: 'dolap', x: 5, y: 11, w: 2, h: 1 }
+        { tur: 'yatak', x: 2, y: 9, w: 2, h: 2 }, { tur: 'dolap', x: 5, y: 11, w: 2, h: 1 },
+        { tur: 'camasir', x: 14, y: 11, w: 1, h: 1 }, { tur: 'calisma', x: 4, y: 7, w: 2, h: 1 }, { tur: 'sandalye', x: 4, y: 8, w: 1, h: 1 }
       ],
       hedefler: [{ ad: 'Salon', x: 4, y: 4 }, { ad: 'Mutfak', x: 12, y: 4 }, { ad: 'Yatak odası', x: 5, y: 9 }, { ad: 'Banyo', x: 12, y: 9 }],
       robot: { x: 6, y: 4 }

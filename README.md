@@ -243,7 +243,7 @@ Robotun karar veren kısmı **kural değil, küçük ve hafızalı bir sinir ağ
 - **Hafıza:** ağ bir önceki adımdaki iç durumunu, son hareketini ve takılıp takılmadığını bilir. İleri-geri gidip gelmek, boşa dönmek ve yerinde fırıldak gibi dönmek ceza alır. 25 adım aynı yerde takılı kalan robot durur ve "takıldım" der (gerçekte sahibine haber verir).
 - **Eğitim hızı:** eğitim ayrı bir arka plan işçisinde (Web Worker) koşar, sayfa donmaz; eğitim sürerken ekranın kapanması engellenmeye çalışılır (Wake Lock). Sayfa açıkken bilgisayarda dakikada yüzlerce nesil eğitilir. Telefonda ekran kapanınca ya da tarayıcı arka plana geçince işletim sistemi sayfayı yavaşlatır/dondurur, eğitim neredeyse durur; bu bir web sayfasında engellenemez. Sayfada hız göstergesi ve arka plan uyarısı var.
 - **Eğittiğin beyin kalır:** eğitim sırasında birkaç saniyede bir ve sayfa kapanırken bu cihazdaki tarayıcıya kaydedilir; kapatıp açınca o gelir. Başka cihaz için "Beyni indir / yükle".
-- **Hazır eğitilmiş beyin:** `js/hazir_beyin.js` (150 nesil). Site her cihazda bilgili robotla açılır; tarayıcıda eğitime devam edilebilir, boş beyinle sıfırdan da izlenebilir. Yeniden üretmek için eğitim betiği tekrar çalıştırılır (bkz. testler).
+- **Bebek beyin:** hazır beyin yok; robot yeni doğmuş gibi başlar, simülasyonda kendi öğrenir ve beyni bu tarayıcıda otomatik kaydedilir (indir/yükle ile taşınır).
 - **Ezber yok:** her bölümde başlangıç, yön, hedef, kapı durumu ve engeller rastgele; tekerlek patinajı ve sensör gürültüsü de rastgeleleştirilir.
 - **Süpürge gibi tarama:** robot evi başta bilmez; kendi haritasını çıkarır, mobilyaların ve odaların yerini öğrenir. Her bölümde harita sıfırdan başlar. Tarama ancak robotun ulaşabildiği her kare görülünce "başardı" sayılır (köşe arasından görülen ulaşılmaz kareler sayılmaz).
 - **Canlı denetim:** gerçek ev, robotun kafasındaki harita, karar olasılıkları, hafıza hücreleri ve ileri-geri sayacı adım adım izlenir. Ödül/ceza tablosu sayfada koddaki sayılarla gösterilir.
@@ -261,3 +261,13 @@ Dürüst sınırlar: girdilerin bir kısmı robotun kendi haritasından çıkan 
 Kendi evinin planını yukarıdan çiz: duvar, kapı, eşya (buzdolabı, masa, koltuk, yatak, dolap, TV, genel engel), isimli hedef noktalar ve robot başlangıcı. 1 kare = 50 cm. Plan tarayıcıya kaydedilir, JSON olarak indirilip yüklenebilir.
 Çizilen plan `js/plan.js` ile ızgara dünyasına çevrilir. Oyunda (Ayarlar → Ev) ve eğitim laboratuvarında (Ev eğitim ortamı) "Gerçek evim (plan)" seçilir; hazır evler yanında durur. Test: `node tests/plan_testi.js`.
 Sınırlama: sesli/yazılı komutlar Salon, Mutfak, Yatak odası ve Banyo adlarını tanır; başka adlı odalar şimdilik sadece planda görünür.
+
+## Otonom robot, kod alanı, atölye ve asistan
+
+- **Otonom robot (`otonom.js`, `gorus.js`, `hafiza.js`):** Robot eşyanın yerini bilmez. Kamera benzeri ışınlarla renk + desen görür, kendi haritasını (hafıza) çıkarır, A* ile gider. Eşya taşınırsa eski yere gitmez, yeniden arar. "Evi tara" tüm evi ya da seçilen odaları gezer. Simülasyonda ESP32-CAM benzeri düşük çözünürlüklü bir görüş varsayılmıştır; HC-SR04 tek başına renk/şekil göremez.
+- **Eşya kataloğu (`katalog.js`):** 21 tür, her birinin boyut, ağırlık, renk ve desen değerleri görünür; plan editöründe ince ayar yapılır.
+- **Kod alanı (`kod_alani.js`):** `setup()` / `loop()` yazılır, `mesafeOku(0|1|2)` ve `setMotors(sol, sag)` çağrılır. Arduino C++ yazımı JavaScript'e çevrilir. `delay()` robotu durdurmaz, `loop()`'u geciktirir.
+- **Robot atölyesi (`atolye.html`):** plaka, tekerlek, sensör ve pin ipuçları; cümleyle tasarım yapan kural tabanlı asistan (`asistanSor`).
+- **Sohbet (`sohbet.js`):** `asistanSor(metin)` şimdilik hazır yanıt verir; gerçek yapay zekaya bağlanacak yer burasıdır.
+- **Bebek beyin:** Hazır beyin yok; eğitim sıfırdan başlar.
+- **Bilinen sınırlar:** Atölyede tasarlanan ölçüler simülasyon robotuna henüz otomatik uygulanmıyor (oyun sabit robot yarıçapıyla çalışır). Eşyanın rengi değiştirilirse robot yanlış tanıyabilir. Kod alanındaki örnek, dar kapı köşelerinde sıkışabilir.

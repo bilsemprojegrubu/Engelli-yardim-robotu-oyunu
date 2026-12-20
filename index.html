@@ -78,6 +78,76 @@
         <p class="not">Menzil 2–400 cm, yaklaşık 15° koni. "yok" = yankı alınamadı (hata). Gerçek robotta aynı isimler: <code>mesafeOku(0|1|2)</code>, <code>setMotors(sol, sag)</code>.</p>
       </section>
 
+      <section class="kart" aria-labelledby="otoBaslik">
+        <h2 id="otoBaslik">Otonom robot (kendisi arar)</h2>
+        <p class="not">Robota eşyanın yeri söylenmez. Kamerasıyla evi gezer, eşyaları renk ve desenlerinden tanır, yolunu A* ile bulur.</p>
+        <div class="ayar">
+          <label for="oTur">Aranacak eşya</label>
+          <select id="oTur"></select>
+          <div class="btn-sira"><button type="button" id="oBul">Bul ve git</button><button type="button" id="oTasi">Eşyayı başka yere taşı</button></div>
+        </div>
+        <div class="ayar">
+          <label>Taranacak bölge</label>
+          <div id="oBolgeler"></div>
+          <div class="btn-sira"><button type="button" id="oTara">Tara</button><button type="button" id="oUnut">Seçili bölgeyi unut</button><button type="button" id="oDur" disabled>Durdur</button></div>
+          <label><input type="checkbox" id="oSis" checked> Bilinmeyen yerleri karart</label>
+          <label for="oHiz">Hız</label>
+          <select id="oHiz"><option value="1">1×</option><option value="4" selected>4×</option><option value="10">10×</option></select>
+        </div>
+        <table class="sensor-tablo" aria-label="Otonom durum">
+          <tr><th>Durum</th><td id="oDurum">Hazır</td></tr>
+          <tr><th>Evin bilinen kısmı</th><td id="oKapsam">–</td></tr>
+          <tr><th>Odometri hatası</th><td id="oOdoHata">–</td></tr>
+          <tr><th>Çarpma</th><td id="oCarpma">0</td></tr>
+        </table>
+        <p class="not">Mavi kesikli daire: robotun tekerlek sayımından tahmin ettiği konum. Turuncu robot gerçek konum; aradaki fark odometri hatasıdır.</p>
+        <h3 class="alt-baslik">Robotun gördüğü eşyalar</h3>
+        <ul id="oEsyaListe" class="liste"><li class="bos">Henüz hiçbir eşya görülmedi.</li></ul>
+      </section>
+
+      <details class="kart">
+        <summary>Evdeki eşyaların değerleri</summary>
+        <table class="sensor-tablo"><tr><th>Eşya</th><th>Boyut</th><th>Yükseklik</th><th>Ağırlık</th><th>Desen</th></tr><tbody id="oDegerler"></tbody></table>
+        <p class="not">Renk, boyut ve yükseklik <a href="plan.html">plan editöründe</a> değiştirilir.</p>
+      </details>
+
+      <section class="kart" aria-labelledby="kodBaslik">
+        <h2 id="kodBaslik">Arduino kodu (setup / loop)</h2>
+        <textarea id="kodAlani" class="kod" rows="14" spellcheck="false" aria-label="Arduino kodu"></textarea>
+        <div class="dugme-sira">
+          <button type="button" id="kodCalistir">▶ Çalıştır</button>
+          <button type="button" id="kodDur" class="ikincil">■ Durdur</button>
+          <button type="button" id="kodOrnek" class="ikincil">Örnek kod</button>
+        </div>
+        <p class="not" id="kodDurum" aria-live="polite">Kod durdu.</p>
+        <pre class="kod-gunluk" id="kodGunluk" aria-live="polite"></pre>
+        <p class="not">Kod gerçek robottaki isimlerle yazılır: mesafeOku(0|1|2), setMotors(sol, sag), delay(ms), Serial.println(). C++ yazımı (void, int, float) desteklenir. Koddan sürerken elle sürüş kapalı olmalı.</p>
+      </section>
+
+      <details class="kart" id="parcaKart">
+        <summary><strong>Parçalar ve bağlantılar</strong></summary>
+        <table class="sensor-tablo" id="parcaTablo"></table>
+        <table class="sensor-tablo" id="pinTablo"></table>
+        <p class="not"><a href="atolye.html">Robotunu atölyede tasarla →</a></p>
+      </details>
+
+      <section class="kart" aria-labelledby="sohbetBaslik">
+        <h2 id="sohbetBaslik">Asistan</h2>
+        <div class="sohbet" id="sohbetKutu" aria-live="polite"></div>
+        <form id="sohbetForm" autocomplete="off">
+          <label for="sohbetGirdi" class="gizli">Asistana soru</label>
+          <input id="sohbetGirdi" type="text" placeholder="Örn: pin bağlantısı nasıl?" maxlength="200">
+          <button type="submit">Sor</button>
+        </form>
+      </section>
+
+      <section class="kart" aria-labelledby="karsBaslik">
+        <h2 id="karsBaslik">Klasik yöntem ve yapay zeka karşılaştırması</h2>
+        <button type="button" id="oKarsilastir">Karşılaştır (8 deneme)</button>
+        <table class="sensor-tablo" id="oTablo" aria-live="polite"></table>
+        <p class="not">Aynı evlerde "hedefe git" görevi. Klasik: kamerayla keşif + A*. Yapay zeka: eğitim sayfasında kaydedilen beyin.</p>
+      </section>
+
       <section class="kart" aria-labelledby="ayarBaslik">
         <h2 id="ayarBaslik">Ayarlar</h2>
         <div class="ayar">
@@ -87,6 +157,7 @@
             <option value="plan">Gerçek evim (plan)</option>
           </select>
           <p class="not"><a href="plan.html">Evimin planını çiz / düzenle →</a></p>
+          <p class="not"><a href="atolye.html">Robotumu atölyede tasarla →</a></p>
         </div>
         <div class="ayar">
           <label for="ayarHiz">Oyun hızı: <output id="ayarHizDeger"></output>×</label>
@@ -124,6 +195,7 @@
   <script src="js/sabitler.js"></script>
   <script src="js/yolbul.js"></script>
   <script src="js/dunya.js"></script>
+  <script src="js/katalog.js"></script>
   <script src="js/plan.js"></script>
   <script src="js/anlayici.js"></script>
   <script src="js/planlayici.js"></script>
@@ -132,6 +204,10 @@
   <script src="js/yurutucu.js"></script>
   <script src="js/sensor.js"></script>
   <script src="js/robot_fizik.js"></script>
+  <script src="js/gorus.js"></script>
+  <script src="js/hafiza.js"></script>
+  <script src="js/otonom.js"></script>
+  <script src="js/ogrenme.js"></script>
   <script src="js/depo.js"></script>
   <script src="js/takim.js"></script>
   <script src="js/grafik.js"></script>
@@ -140,6 +216,10 @@
   <script src="js/vendor/OrbitControls.js"></script>
   <script src="js/cizim.js"></script>
   <script src="js/cizim3d.js"></script>
+  <script src="js/kod_alani.js"></script>
+  <script src="js/sohbet.js"></script>
+  <script src="js/kod_arayuz.js"></script>
+  <script src="js/otonom_arayuz.js"></script>
   <script src="js/oyun.js"></script>
 </body>
 </html>

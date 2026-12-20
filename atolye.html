@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Robot Atölyesi — Robot Ev Simülatörü</title>
+  <meta name="description" content="Robotunu parça parça tasarla: ölçüleri mm olarak gir, 3B gör, özetini ve kural kontrollerini al.">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="atolye.css">
+</head>
+<body>
+  <header class="ust">
+    <h1>Robot Atölyesi</h1>
+    <p class="alt">Robotunu parçalarla tasarla; tüm ölçüler milimetre. <a href="index.html">← Robot oyunu</a> · <a href="egitim.html">Eğitim laboratuvarı</a> · <a href="plan.html">Ev planı editörü</a></p>
+  </header>
+
+  <main class="atolye-duzen">
+    <aside class="kart sol-panel" aria-labelledby="parcaBaslik">
+      <h2 id="parcaBaslik">Parça ekle</h2>
+      <div id="ekleDugmeler" class="ekle-dugmeler"></div>
+      <h2>Parçalar <span id="parcaSayisi" class="soluk kucuk"></span></h2>
+      <ul id="parcaListe" class="parca-liste" aria-label="Parça listesi"></ul>
+      <div class="dugme-sira">
+        <button type="button" id="ornekYukle">Örnek robot yükle</button>
+        <button type="button" id="geriAl" class="ikincil">Geri al (Ctrl+Z)</button>
+        <button type="button" id="temizle" class="ikincil">Hepsini sil</button>
+      </div>
+      <div class="dugme-sira">
+        <button type="button" id="jsonIndir" class="ikincil">JSON indir</button>
+        <button type="button" id="jsonYukleDugme" class="ikincil">JSON yükle</button>
+        <input type="file" id="jsonDosya" accept=".json,application/json" class="gizli" tabindex="-1">
+      </div>
+      <p id="dosyaDurum" class="soluk kucuk" role="status"></p>
+    </aside>
+
+    <section class="kart orta-panel" aria-labelledby="gorunumBaslik">
+      <h2 id="gorunumBaslik">3B görünüm</h2>
+      <div class="gorunum-sira" role="toolbar" aria-label="Kamera">
+        <button type="button" class="gorunum" data-kamera="ust">Üstten</button>
+        <button type="button" class="gorunum" data-kamera="on">Önden</button>
+        <button type="button" class="gorunum" data-kamera="yan">Yandan</button>
+        <button type="button" class="gorunum" data-kamera="serbest" aria-pressed="true">Serbest</button>
+        <label class="etiket-sec"><input type="checkbox" id="etiketGoster" checked> Ölçü etiketleri</label>
+      </div>
+      <div id="sahneKap" class="sahne-kap"><canvas id="sahne3d" aria-label="Robot 3B görünümü"></canvas></div>
+      <p class="soluk kucuk">Izgara karesi 50 mm. Kırmızı ok robotun önünü gösterir. Parçaya tıkla = seç; sürükle = döndür; tekerlek = yakınlaş.</p>
+    </section>
+
+    <aside class="kart sag-panel" aria-labelledby="ozellikBaslik">
+      <h2 id="ozellikBaslik">Seçili parça</h2>
+      <div id="ozellikler"><p class="soluk">Bir parça seç ya da ekle.</p></div>
+    </aside>
+
+    <section class="kart ozet-kart" aria-labelledby="ozetBaslik">
+      <h2 id="ozetBaslik">Özet</h2>
+      <div id="ozet"></div>
+    </section>
+
+    <section class="kart sim-kart" aria-labelledby="simBaslik">
+      <h2 id="simBaslik">Simülasyon</h2>
+      <p class="soluk kucuk">Tasarımı kaydeder ve oyunun okuyacağı değerleri gösterir.</p>
+      <button type="button" id="simGonder">Simülasyona gönder</button>
+      <pre id="simCikti" class="sim-cikti" aria-live="polite"></pre>
+    </section>
+
+    <section class="kart asistan-kart" aria-labelledby="asistanBaslik">
+      <h2 id="asistanBaslik">Tasarım asistanı</h2>
+      <div id="sohbet" class="sohbet" aria-live="polite"></div>
+      <form id="asistanForm" class="asistan-form" autocomplete="off">
+        <label class="gizli" for="asistanGirdi">Robotu anlat</label>
+        <input id="asistanGirdi" type="text" maxlength="200" placeholder="örn. 3 sensörlü küçük robot">
+        <button type="submit">Tasarla</button>
+      </form>
+      <div id="asistanOrnek" class="oneriler"></div>
+    </section>
+  </main>
+  <p class="alt-bilgi">Tasarımın bu tarayıcıya otomatik kaydedilir. Başka bilgisayara taşımak için “JSON indir” kullan.</p>
+
+  <script src="js/vendor/three.min.js"></script>
+  <script src="js/vendor/OrbitControls.js"></script>
+  <script src="js/atolye.js"></script>
+  <script src="js/atolye_asistan.js"></script>
+  <script src="js/atolye_arayuz.js"></script>
+</body>
+</html>

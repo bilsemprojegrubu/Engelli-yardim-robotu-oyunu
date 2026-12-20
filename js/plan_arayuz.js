@@ -102,7 +102,7 @@
     // eşyalar
     st.esyalar.forEach(function (e, i) {
       var b = Plan.boyut(e), t = Plan.TURLER[e.tur] || Plan.TURLER.engel;
-      c.fillStyle = t.renk; c.fillRect(px(e.x) + 1, px(e.y) + 1, b.w * CP - 2, b.h * CP - 2);
+      c.fillStyle = e.renk || t.renk; c.fillRect(px(e.x) + 1, px(e.y) + 1, b.w * CP - 2, b.h * CP - 2);
       c.strokeStyle = i === secili ? '#e11d48' : '#555'; c.lineWidth = i === secili ? 3 : 1.5;
       c.strokeRect(px(e.x) + 1, px(e.y) + 1, b.w * CP - 2, b.h * CP - 2);
       // "ön" tarafı kalın çizgiyle (0° = alt kenar)
@@ -173,6 +173,12 @@
     var e = st.esyalar[secili]; f.hidden = false;
     $('eAd').value = e.ad; $('eX').value = e.x * HM; $('eY').value = e.y * HM;
     $('eW').value = e.w * HM; $('eH').value = e.h * HM; $('eDonus').value = String(e.donus);
+    var t = Plan.TURLER[e.tur] || Plan.TURLER.engel;
+    $('eRenk').value = e.renk || t.renk; $('eYuk').value = e.yuk || t.yuk;
+    // Değerler satırı: robotun gözüyle tanıdığı özellikler
+    var d = Katalog.degerler({ tur: e.tur, ad: e.ad, w: e.w * (e.donus % 180 ? e.h / e.w : 1), h: e.h, yuk: e.yuk, renk: e.renk });
+    var b = Plan.boyut(e); d.genislikCm = b.w * 50; d.derinlikCm = b.h * 50; d.alanM2 = Math.round(d.genislikCm * d.derinlikCm / 100) / 100;
+    $('eDeger').textContent = d.genislikCm + '×' + d.derinlikCm + ' cm, yükseklik ' + d.yukseklikCm + ' cm, alan ' + d.alanM2 + ' m², ~' + d.agirlikKg + ' kg, desen: ' + d.desen;
   }
   function hedefListesi() {
     var ul = $('hedefListe'); ul.innerHTML = '';
@@ -248,7 +254,7 @@
         anlik(); secili = i; surukle = { tur: 'esya', dx: h.x - st.esyalar[i].x, dy: h.y - st.esyalar[i].y }; formuDoldur(); ciz();
       } else {
         anlik(); var t = $('esyaTur').value, v = Plan.TURLER[t];
-        var yeni = { tur: t, ad: v.ad, x: h.x, y: h.y, w: v.w, h: v.h, donus: 0 };
+        var yeni = { tur: t, ad: v.ad, x: h.x, y: h.y, w: v.w, h: v.h, donus: 0, renk: v.renk, yuk: v.yuk };
         sinirla(yeni); st.esyalar.push(yeni); secili = st.esyalar.length - 1; yenile(true);
       }
     } else if (arac === 'hedef') {
@@ -311,9 +317,12 @@
     e.x = Math.round(+$('eX').value / HM) || 0; e.y = Math.round(+$('eY').value / HM) || 0;
     e.w = Math.max(1, Math.min(12, Math.round(+$('eW').value / HM) || 1));
     e.h = Math.max(1, Math.min(12, Math.round(+$('eH').value / HM) || 1));
-    e.donus = +$('eDonus').value; sinirla(e); yenile(true);
+    e.donus = +$('eDonus').value;
+    if (/^#[0-9a-f]{6}$/i.test($('eRenk').value)) e.renk = $('eRenk').value;
+    e.yuk = Math.max(10, Math.min(250, Math.round(+$('eYuk').value) || Plan.TURLER[e.tur].yuk));
+    sinirla(e); yenile(true);
   }
-  ['eAd', 'eX', 'eY', 'eW', 'eH', 'eDonus'].forEach(function (id) { $(id).addEventListener('change', formdanEsya); });
+  ['eAd', 'eX', 'eY', 'eW', 'eH', 'eDonus', 'eRenk', 'eYuk'].forEach(function (id) { $(id).addEventListener('change', formdanEsya); });
   $('eSil').addEventListener('click', function () {
     if (secili < 0) return; anlik(); st.esyalar.splice(secili, 1); secili = -1; yenile(true);
   });
