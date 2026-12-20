@@ -29,9 +29,11 @@
     'Tarayıcıda en fazla kaç görev kaydı saklanır.', false);
 
   // Oyun ayarlarının başlangıç değerleri ve sınırları (şimdilik sadece hız)
-  S.VARSAYILAN_AYARLAR = { hiz: 1 };
+  S.VARSAYILAN_AYARLAR = { hiz: 1, gurultu: 0.2, kayma: 0.1 };
   S.AYAR_SINIRLARI = {
-    hiz: { min: 0.5, max: 4, adim: 0.5 }
+    hiz: { min: 0.5, max: 4, adim: 0.5 },
+    gurultu: { min: 0, max: 1, adim: 0.05 },      // sensör gürültüsü (HC-SR04 ölçümü oynar)
+    kayma: { min: 0, max: 1, adim: 0.05 }         // zemin kayması (tekerlek boşa döner)
   };
 
   // Takım kaydının (Supabase) eski alanları için SABİT değerler.

@@ -92,6 +92,17 @@
     c.fillStyle = '#4a2c00'; c.font = 'bold 11px system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
     c.fillText('R', rx, ry + 1);
 
+    // HC-SR04 ışınları (koni + orta çizgi); hata varsa kırmızı
+    if (secenek && secenek.isinlar) secenek.isinlar.forEach(function (s) {
+      var renk = s.hata ? '255,59,48' : '0,160,90', ux = s.x * CS, uy = s.y * CS, L = s.uzunluk * CS;
+      c.fillStyle = 'rgba(' + renk + ',0.18)'; c.strokeStyle = 'rgba(' + renk + ',0.8)'; c.lineWidth = 1;
+      c.beginPath(); c.moveTo(ux, uy);
+      c.lineTo(ux + Math.cos(s.aci - s.koni / 2) * L, uy + Math.sin(s.aci - s.koni / 2) * L);
+      c.lineTo(ux + Math.cos(s.aci + s.koni / 2) * L, uy + Math.sin(s.aci + s.koni / 2) * L);
+      c.closePath(); c.fill();
+      c.beginPath(); c.moveTo(ux, uy); c.lineTo(ux + Math.cos(s.aci) * L, uy + Math.sin(s.aci) * L); c.stroke();
+    });
+
     // Işığı kapalı odaları karart
     Object.keys(d.odalar).forEach(function (id) {
       var o = d.odalar[id];

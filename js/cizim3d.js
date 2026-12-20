@@ -108,23 +108,34 @@
   }
 
   // Yaprak çubuk (kapı kanadı): menteşeden (hx,hz) yöne (dx,dz) uzanır.
+  // Prototip robot: küçük tekerlekli şasi (2 motorlu, arkada denge bilyesi), üstünde Arduino,
+  // önde/solda/sağda birer HC-SR04 (iki "göz"). Yön: yerel +x ileri, +z sağ.
   function robotYap() {
     var g = new THREE.Group();
-    var govde = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.34, 0.62, 24), new THREE.MeshLambertMaterial({ color: 0xff9f1c }));
-    govde.position.y = 0.4; govde.castShadow = true; g.add(govde);
-    var teker = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.1, 24), new THREE.MeshLambertMaterial({ color: 0x333333 }));
-    teker.position.y = 0.08; teker.castShadow = true; g.add(teker);
-    var bas = new THREE.Mesh(new THREE.SphereGeometry(0.22, 20, 16), new THREE.MeshLambertMaterial({ color: 0xffb84d }));
-    bas.position.y = 0.88; bas.castShadow = true; g.add(bas);
-    var gozMat = new THREE.MeshBasicMaterial({ color: 0x1b1b1b });
-    [-0.09, 0.09].forEach(function (z) {
-      var goz = new THREE.Mesh(new THREE.SphereGeometry(0.04, 10, 8), gozMat);
-      goz.position.set(0.19, 0.92, z); g.add(goz);
+    var L = function (c) { return new THREE.MeshLambertMaterial({ color: c }); };
+    function kutu(w, h, d, c, x, y, z) {
+      var m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), L(c)); m.position.set(x, y, z); m.castShadow = true; g.add(m); return m;
+    }
+    kutu(0.5, 0.05, 0.4, 0xff9f1c, 0, 0.14, 0);                  // alt plaka (şasi)
+    kutu(0.22, 0.05, 0.16, 0x1d6fb8, -0.04, 0.22, 0);             // Arduino Uno
+    kutu(0.14, 0.04, 0.1, 0xc0392b, -0.18, 0.21, 0);              // L298N sürücü
+    [-1, 1].forEach(function (yon) {                              // tekerlekler (sol/sağ)
+      var t = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.06, 20), L(0x222222));
+      t.rotation.x = Math.PI / 2; t.position.set(0.05, 0.1, yon * 0.23); t.castShadow = true; g.add(t);
     });
-    var anten = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.2, 6), new THREE.MeshLambertMaterial({ color: 0x7a4a00 }));
-    anten.position.set(0, 1.18, 0); g.add(anten);
-    var uc = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff3b30 }));
-    uc.position.set(0, 1.29, 0); g.add(uc);
+    var bilye = new THREE.Mesh(new THREE.SphereGeometry(0.04, 10, 8), L(0x888888));
+    bilye.position.set(-0.2, 0.08, 0); g.add(bilye);
+    // Üç HC-SR04: ön, sol, sağ (her biri iki silindir göz)
+    [[0.25, 0, 0], [0, 0, -0.2], [0, 0, 0.2]].forEach(function (p, i) {
+      var a = [0, -Math.PI / 2, Math.PI / 2][i];                  // bakış yönü (yerel)
+      var k = new THREE.Group(); k.position.set(p[0], 0.2, p[2]); k.rotation.y = -a;
+      var kart = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.07, 0.15), L(0x1d6fb8)); k.add(kart);
+      [-0.04, 0.04].forEach(function (z) {
+        var goz = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.03, 14), L(0xc8c8c8));
+        goz.rotation.z = Math.PI / 2; goz.position.set(0.025, 0, z); k.add(goz);
+      });
+      g.add(k);
+    });
     return g;
   }
 
@@ -292,6 +303,12 @@
 
     // Robot, kullanıcı
     var robot = robotYap(); sahne.add(robot);
+    // Sensör ışınları: her sensör için koni kenarları + orta çizgi (her karede güncellenir)
+    var isinCizgi = [0, 1, 2].map(function () {
+      var gm = new THREE.BufferGeometry().setFromPoints([0, 1, 2, 3, 4, 5].map(function () { return new THREE.Vector3(); }));
+      var cz = new THREE.Line(gm, new THREE.LineBasicMaterial({ color: 0x00a05a })); cz.visible = false; cz.frustumCulled = false;
+      sahne.add(cz); return cz;
+    });
     var kullanici = kullaniciYap(); sahne.add(kullanici);
 
     // Tıklama → hücre (sürükleme sayılmaz)
@@ -346,11 +363,23 @@
 
       var u = d.kullanici; kullanici.position.set(u.x, 0, u.y);
       var r = d.robot; robot.position.set(r.x, 0, r.y); robot.rotation.y = -r.yon;
+      isinCizgi.forEach(function (cz, i) {
+        var s = sec && sec.isinlar && sec.isinlar[i];
+        cz.visible = !!s;
+        if (!s) return;
+        cz.material.color.set(s.hata ? 0xff3b30 : 0x00a05a);
+        var p = cz.geometry.attributes.position, y = 0.22, a1 = s.aci - s.koni / 2, a2 = s.aci + s.koni / 2;
+        var pts = [[s.x, s.y], [s.x + Math.cos(a1) * s.uzunluk, s.y + Math.sin(a1) * s.uzunluk],
+          [s.x + Math.cos(a2) * s.uzunluk, s.y + Math.sin(a2) * s.uzunluk], [s.x, s.y],
+          [s.x + Math.cos(s.aci) * s.uzunluk, s.y + Math.sin(s.aci) * s.uzunluk], [s.x, s.y]];
+        pts.forEach(function (q, k) { p.setXYZ(k, q[0], y, q[1]); });
+        p.needsUpdate = true;
+      });
       if (gozde) {
         // Kamera robotun kafasında, baktığı yöne (r.yon) bakar; kafanın içine girmesin diye biraz önde.
         var cx = Math.cos(r.yon), sz = Math.sin(r.yon);
-        gozKamera.position.set(r.x + cx * 0.28, 0.92, r.y + sz * 0.28);
-        gozKamera.lookAt(r.x + cx * 3, 0.9, r.y + sz * 3);
+        gozKamera.position.set(r.x + cx * 0.3, 0.34, r.y + sz * 0.3);
+        gozKamera.lookAt(r.x + cx * 3, 0.3, r.y + sz * 3);
       } else if (kontrol) kontrol.update();
       renderer.render(sahne, aktifKamera);
     }

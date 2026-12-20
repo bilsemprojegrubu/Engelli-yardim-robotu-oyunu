@@ -62,6 +62,22 @@
         <ol id="gunluk" class="gunluk" aria-live="polite"></ol>
       </section>
 
+      <section class="kart" aria-labelledby="sensorBaslik">
+        <h2 id="sensorBaslik">Sensörler ve elle sürüş</h2>
+        <div class="ayar">
+          <label><input type="checkbox" id="elleSurus"> Elle sürüş (W A S D / ok tuşları)</label>
+          <label><input type="checkbox" id="isinGoster" checked> Sensör ışınlarını göster</label>
+        </div>
+        <table class="sensor-tablo" aria-label="Sensör değerleri ve motor hızları">
+          <tr><th>HC-SR04 Ön</th><td id="snOn">–</td></tr>
+          <tr><th>HC-SR04 Sol</th><td id="snSol">–</td></tr>
+          <tr><th>HC-SR04 Sağ</th><td id="snSag">–</td></tr>
+          <tr><th>Sol motor</th><td id="mtSol">0</td></tr>
+          <tr><th>Sağ motor</th><td id="mtSag">0</td></tr>
+        </table>
+        <p class="not">Menzil 2–400 cm, yaklaşık 15° koni. "yok" = yankı alınamadı (hata). Gerçek robotta aynı isimler: <code>mesafeOku(0|1|2)</code>, <code>setMotors(sol, sag)</code>.</p>
+      </section>
+
       <section class="kart" aria-labelledby="ayarBaslik">
         <h2 id="ayarBaslik">Ayarlar</h2>
         <div class="ayar">
@@ -75,6 +91,14 @@
         <div class="ayar">
           <label for="ayarHiz">Oyun hızı: <output id="ayarHizDeger"></output>×</label>
           <input id="ayarHiz" type="range">
+        </div>
+        <div class="ayar">
+          <label for="ayarGurultu">Sensör gürültüsü: <output id="ayarGurultuDeger"></output></label>
+          <input id="ayarGurultu" type="range">
+        </div>
+        <div class="ayar">
+          <label for="ayarKayma">Zemin kayması: <output id="ayarKaymaDeger"></output></label>
+          <input id="ayarKayma" type="range">
         </div>
       </section>
 
@@ -106,6 +130,8 @@
   <script src="js/beceriler.js"></script>
   <script src="js/surucu_sim.js"></script>
   <script src="js/yurutucu.js"></script>
+  <script src="js/sensor.js"></script>
+  <script src="js/robot_fizik.js"></script>
   <script src="js/depo.js"></script>
   <script src="js/takim.js"></script>
   <script src="js/grafik.js"></script>
