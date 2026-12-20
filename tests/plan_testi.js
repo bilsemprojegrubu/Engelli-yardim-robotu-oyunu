@@ -6,7 +6,7 @@ var assert = require('assert');
 var Dunya = require('../js/dunya.js');
 var Plan = require('../js/plan.js');
 var Ogr = require('../js/ogrenme.js');
-var Hazir = require('../js/hazir_beyin.js');
+var Hazir = { theta: (function () { var e = new (require('../js/ogrenme.js').Egitici)({ tohum: 7, lr: 0.1, sigma: 0.2, cift: 24, K: 6 }); for (var i = 0; i < 50; i++) e.nesilYap(); return e.theta; })() };
 
 var testler = [];
 function test(ad, f) { testler.push([ad, f]); }

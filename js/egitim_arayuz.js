@@ -1,11 +1,11 @@
 /*
  * egitim_arayuz.js — Eğitim Laboratuvarı sayfası: eğitimi koşturur, robotu canlı izletir.
- * Sayfa açılınca önceden eğitilmiş beyinle başlar (js/hazir_beyin.js); bu tarayıcıda eğitim
+ * Sayfa açılınca bu tarayıcıda kayıtlı beyin varsa onunla, yoksa yeni doğmuş (boş) beyinle başlar; eğitim
  * devam ettiyse onu kullanır.
  */
 (function () {
   'use strict';
-  var O = window.Ogrenme, D = window.Dunya, HB = window.HazirBeyin;
+  var O = window.Ogrenme, D = window.Dunya;
   var CS = 28;
   var $ = function (id) { return document.getElementById(id); };
   var virgul = function (n, k) { return n.toFixed(k).replace('.', ','); };
@@ -56,10 +56,6 @@
     egitici = yeniEgitici(v); denemeSayisi = (v && v.deneme) || 0; kaynak = ad;
     $('kaynak').textContent = ad + ' (' + egitici.nesil + ' nesil)';
   }
-  function hazirYukle() {
-    if (beyinUygun(HB)) { benimse(HB, 'Hazır eğitilmiş beyin'); return true; }
-    benimse(null, 'Boş beyin'); return false;
-  }
   (function ilkYukleme() {
     try {
       var k = localStorage.getItem(KAYIT);
@@ -69,8 +65,9 @@
           gunluk('Bu cihazda kayıtlı beyin yüklendi: ' + kaynak + ' (nesil ' + v.nesil + ').'); return;
         } }
     } catch (e) { /* yok */ }
-    if (hazirYukle()) gunluk('Hazır eğitilmiş beyin yüklendi: robot ilk açılışta da bilgili.');
-    else gunluk('Hazır beyin bulunamadı; boş beyinle başlandı.');
+    // Hazır beyin yok: robot yeni doğmuş bir bebek gibi başlar, her şeyi simülasyonda kendi öğrenir
+    benimse(null, 'Yeni doğmuş beyin');
+    gunluk('Robot yeni doğmuş bir bebek gibi başladı: hiçbir şey bilmiyor, rastgele davranır. Eğitimi başlatınca öğrenir.');
   })();
 
   // ---------- Sayaçlar ve eğri ----------
@@ -222,10 +219,6 @@
     benimse(null, 'Boş beyin (sıfırdan)');
     gunluk('Yeni, boş beyin oluşturuldu: robot hiçbir şey bilmiyor, rastgele davranır. Eğitimi başlatınca öğrenir.');
     kaydet(); degerlendirTest(); sayaclar(); egriCiz(); yeniBolum();
-  });
-  $('hazirBtn').addEventListener('click', function () {
-    durdur();
-    if (hazirYukle()) { gunluk('Hazır eğitilmiş beyne dönüldü.'); kaydet(); degerlendirTest(); sayaclar(); egriCiz(); yeniBolum(); }
   });
 
   // ---------- Gerçeğe uyum ----------
